@@ -1,20 +1,20 @@
 **目录**
 
-* [文件上传](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
-* [短消息](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E7%9F%AD%E6%B6%88%E6%81%AF)
+* [文件上传](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
+* [短消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E7%9F%AD%E6%B6%88%E6%81%AF)
 
-     [(1) 发送消息](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#-1---%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF)
+     [(1) 发送消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#-1---%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF)
 
-     [(2) 展示消息](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#-2--%E5%B1%95%E7%A4%BA%E6%B6%88%E6%81%AF)
-* [视频](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E8%A7%86%E9%A2%91)
-* [发送GPS](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E5%8F%91%E9%80%81gps)
-* [对讲](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E5%AF%B9%E8%AE%B2)
+     [(2) 展示消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#-2--%E5%B1%95%E7%A4%BA%E6%B6%88%E6%81%AF)
+* [视频](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E8%A7%86%E9%A2%91)
+* [发送GPS](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E5%8F%91%E9%80%81gps)
+* [对讲](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E5%AF%B9%E8%AE%B2)
 
-     [- 主动发起对讲](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2)
+     [- 主动发起对讲](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2)
 
-     [- 被动接收到对讲申请](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E8%A2%AB%E5%8A%A8%E6%8E%A5%E6%94%B6%E5%88%B0%E5%AF%B9%E8%AE%B2%E7%94%B3%E8%AF%B7)
+     [- 被动接收到对讲申请](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E8%A2%AB%E5%8A%A8%E6%8E%A5%E6%94%B6%E5%88%B0%E5%AF%B9%E8%AE%B2%E7%94%B3%E8%AF%B7)
 
-     [- 对讲建立和结束](https://github.com/tsinglink/tsinglink.github.io/wiki/_new?wiki%5Bname%5D=_Footer#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F)
+     [- 对讲建立和结束](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F)
 
 
 ##  文件上传
