@@ -1,6 +1,6 @@
 **目录**
 
-* [文件上传](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
+* [文件上传](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
 * [短消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#%E7%9F%AD%E6%B6%88%E6%81%AF)
 
      [(1) 发送消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95/_edit#-1---%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF)
