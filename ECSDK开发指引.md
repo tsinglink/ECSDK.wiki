@@ -1,43 +1,43 @@
 **目录**
-* [群组与集群](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84%E4%B8%8E%E9%9B%86%E7%BE%A4)
+* [群组与集群][群组与集群]
 
-     [- 群组](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84)
+     [- 群组][群组]
 
-     [- 集群](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%9B%86%E7%BE%A4%E6%88%96%E8%80%85%E7%A7%B0%E4%B9%8B%E4%B8%BA%E4%BC%9A%E8%AE%AE)
-* [媒体推送过程](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%8E%A8%E9%80%81%E8%BF%87%E7%A8%8B)   
+     [- 集群][集群]
+* [媒体推送过程][媒体推送过程]   
 
-     [- 发起](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E8%B5%B7)
+     [- 发起][发起]
 
-     [- 启动/暂停](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%90%AF%E5%8A%A8%E6%9A%82%E5%81%9C)
+     [- 启动/暂停][启动]
 
-     [- 终止](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BB%88%E6%AD%A2)
-* [媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90)
+     [- 终止][终止]
+* [媒体源][媒体源]
 
-     [- 内部媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%86%85%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90)
+     [- 内部媒体源][内部媒体源]
 
-     [- 外部媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%A4%96%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90)
-* [请求播放视频](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%AF%B7%E6%B1%82%E6%92%AD%E6%94%BE%E5%AF%B9%E6%96%B9%E8%A7%86%E9%A2%91)
+     [- 外部媒体源][外部媒体源]
+* [请求播放视频][请求播放视频]
 
-     [- 协商](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8D%8F%E5%95%86)  
+     [- 协商][协商]  
  
-     [- 播放](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%92%AD%E6%94%BE)   
+     [- 播放][播放]
 
-     [- 推送](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%8E%A8%E9%80%81)   
-* [文件上传](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
-* [短消息](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%9F%AD%E6%B6%88%E6%81%AF)
+     [- 推送][推送]  
+* [文件上传][文件上传]
+* [短消息][短消息]
 
-     [(1) 发送消息](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#-1---%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF)
+     [(1) 发送消息][发送消息]
 
-     [(2) 展示消息](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#-2--%E5%B1%95%E7%A4%BA%E6%B6%88%E6%81%AF)
-* [视频](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A7%86%E9%A2%91)
-* [发送GPS](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E9%80%81gps)
-* [对讲](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2)
+     [(2) 展示消息][展示消息]
+* [视频][视频]
+* [发送GPS][发送GPS]
+* [对讲][对讲]
 
-     [- 主动发起对讲](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2)
+     [- 主动发起对讲][主动发起对讲]
 
-     [- 被动接收到对讲申请](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A2%AB%E5%8A%A8%E6%8E%A5%E6%94%B6%E5%88%B0%E5%AF%B9%E8%AE%B2%E7%94%B3%E8%AF%B7)
+     [- 被动接收到对讲申请][被动接收到对讲申请]
 
-     [- 对讲建立和结束](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F)
+     [- 对讲建立和结束][对讲建立和结束]
 
 
 
@@ -1173,3 +1173,51 @@ String text = "收到了" + name + "的对话请求。\n";
   public synchronized void stopTalk() 
   ```
 - 对讲结束,这时候会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
+
+[群组与集群]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84%E4%B8%8E%E9%9B%86%E7%BE%A4
+
+[群组]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84
+
+[集群]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%9B%86%E7%BE%A4%E6%88%96%E8%80%85%E7%A7%B0%E4%B9%8B%E4%B8%BA%E4%BC%9A%E8%AE%AE
+
+[媒体推送过程]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%8E%A8%E9%80%81%E8%BF%87%E7%A8%8B
+
+[发起]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E8%B5%B7
+
+[启动]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%90%AF%E5%8A%A8%E6%9A%82%E5%81%9C
+
+[终止]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BB%88%E6%AD%A2
+
+[媒体源]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90
+
+[内部媒体源]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%86%85%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90
+
+[外部媒体源]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%A4%96%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90
+
+[请求播放视频]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%AF%B7%E6%B1%82%E6%92%AD%E6%94%BE%E5%AF%B9%E6%96%B9%E8%A7%86%E9%A2%91
+
+[协商]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8D%8F%E5%95%86
+
+[播放]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%92%AD%E6%94%BE
+
+[推送]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%8E%A8%E9%80%81
+
+[文件上传]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0
+
+[短消息]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%9F%AD%E6%B6%88%E6%81%AF
+
+[发送消息]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#-1---%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF
+
+[展示消息]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#-2--%E5%B1%95%E7%A4%BA%E6%B6%88%E6%81%AF
+
+[视频]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A7%86%E9%A2%91
+
+[发送GPS]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E9%80%81gps
+
+[对讲]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2
+
+[被动接收到对讲申请]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A2%AB%E5%8A%A8%E6%8E%A5%E6%94%B6%E5%88%B0%E5%AF%B9%E8%AE%B2%E7%94%B3%E8%AF%B7
+
+[对讲建立和结束]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F
+
+[主动发起对讲]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2
