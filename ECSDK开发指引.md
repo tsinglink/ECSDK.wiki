@@ -1,28 +1,28 @@
 **目录**
-* [群组与集群]()
+* [群组与集群](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84%E4%B8%8E%E9%9B%86%E7%BE%A4)
 
-     [- 群组]()
+     [- 群组](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84)
 
-     [- 集群]()
-* [媒体推送过程]()   
+     [- 集群](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%9B%86%E7%BE%A4%E6%88%96%E8%80%85%E7%A7%B0%E4%B9%8B%E4%B8%BA%E4%BC%9A%E8%AE%AE)
+* [媒体推送过程](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%8E%A8%E9%80%81%E8%BF%87%E7%A8%8B)   
 
-     [- 发起]()
+     [- 发起](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E8%B5%B7)
 
-     [- 启动/暂停]()
+     [- 启动/暂停](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%90%AF%E5%8A%A8%E6%9A%82%E5%81%9C)
 
-     [- 终止]()
-* [媒体源]()
+     [- 终止](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BB%88%E6%AD%A2)
+* [媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90)
 
-     [- 内部媒体源]()
+     [- 内部媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%86%85%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90)
 
-     [- 外部媒体源]()
-* [请求播放视频]()
+     [- 外部媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%A4%96%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90)
+* [请求播放视频](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%AF%B7%E6%B1%82%E6%92%AD%E6%94%BE%E5%AF%B9%E6%96%B9%E8%A7%86%E9%A2%91)
 
-     [- 协商]()  
+     [- 协商](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8D%8F%E5%95%86)  
  
-     [- 播放]()   
+     [- 播放](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%92%AD%E6%94%BE)   
 
-     [- 推送]()   
+     [- 推送](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%8E%A8%E9%80%81)   
 * [文件上传](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
 * [短消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%9F%AD%E6%B6%88%E6%81%AF)
 
@@ -45,7 +45,7 @@
 
 ### 群组
 
-群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起[集群对讲]()。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
+群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起[集群对讲](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%9B%86%E7%BE%A4%E6%88%96%E8%80%85%E7%A7%B0%E4%B9%8B%E4%B8%BA%E4%BC%9A%E8%AE%AE)。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
 对群组的操作有以下几种：
 #### 查询
 可通过ECSdk.queryGroups来查询用户所在的所有群组，返回一个群组的数组。群组对象的定义如下：
@@ -326,7 +326,7 @@ public class MeetingStoped {
   ​
 ### 启动/暂停
 
-请看下节[媒体源]()里面对于启动/暂停推送的介绍。
+请看下节[媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90)里面对于启动/暂停推送的介绍。
 
 
 
@@ -604,7 +604,7 @@ PlayFragment支持一系列设置参数.播放某个用户的视频,需要传入
         fragment.setArguments(args);
 ```
 ### 推送
-A启动播放后,B会收到视频推送的指令,这时便可启动视频推送，具体视频推送过程可点击[这里]()。
+A启动播放后,B会收到视频推送的指令,这时便可启动视频推送，具体视频推送过程可点击[这里](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A7%86%E9%A2%91%E6%8E%A8%E9%80%81%E7%9A%84%E8%BF%87%E7%A8%8B)。
 
 
 
