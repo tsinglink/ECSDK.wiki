@@ -1,5 +1,28 @@
 **目录**
+* [群组与集群]()
 
+     [- 群组]()
+
+     [- 集群]()
+* [媒体推送过程]()   
+
+     [- 发起]()
+
+     [- 启动/暂停]()
+
+     [- 终止]()
+* [媒体源]()
+
+     [- 内部媒体源]()
+
+     [- 外部媒体源]()
+* [请求播放视频]()
+
+     [- 协商]()  
+ 
+     [- 播放]()   
+
+     [- 推送]()   
 * [文件上传](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0)
 * [短消息](https://github.com/tsinglink/tsinglink.github.io/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%9F%AD%E6%B6%88%E6%81%AF)
 
@@ -15,6 +38,575 @@
      [- 被动接收到对讲申请](https://github.com/tsinglink/ECSDKDemo/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A2%AB%E5%8A%A8%E6%8E%A5%E6%94%B6%E5%88%B0%E5%AF%B9%E8%AE%B2%E7%94%B3%E8%AF%B7)
 
      [- 对讲建立和结束](https://github.com/tsinglink/ECSDKDemo/wiki/ECSDKDemo%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F)
+
+
+
+## 群组与集群
+
+### 群组
+
+群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起[集群对讲]()。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
+对群组的操作有以下几种：
+#### 查询
+可通过ECSdk.queryGroups来查询用户所在的所有群组，返回一个群组的数组。群组对象的定义如下：
+```java
+    public static class Group_Info {
+        public int nIndex;      // 表示群组的唯一索引
+        public String szName;   // 群组名称
+        public int nCreatorIndex;   // 创建人
+    }
+```
+#### 创建
+可通过ECSdk.createGroup来创建一个群组.创建成功后，返回群组索引。
+
+```java
+// 1 创建群组.
+final int groupIdx = sdk.createGroup("test");
+```
+
+#### 添加用户
+可通过ECSdk.addUserToGroup来给群组添加用户。添加某个用户后，相关用户会收到GroupUserAdd事件。事件里含有用户索引和群组索引。
+```java
+// 邀请所选用户加入群组.
+sdk.addUserToGroup(groupIdx, idxs);
+​```
+/**
+ * 用户加入了群组。
+ */
+public class GroupUserAdd {
+
+    public final int user_index;
+    public final int group_index;
+
+//    ...
+}
+
+```
+#### 删除用户
+可通过ECSdk.removeUserFromGroup来从群组删除用户。删除用户后，相关用户会收到GroupUserRemoved事件。事件里面含有用户索引和群组索引。
+```java
+/**
+ * 表示用户被移出群组了。
+ */
+public class GroupUserRemoved {
+    public final int group_index;
+    public final int user_index;
+//  ...
+}
+```
+#### 删除
+可通过ECSdk.removeGroup来删除一个群组。删除群组后，相关用户会受到GroupRemoved事件。事件里面包含群组索引。
+```java
+/**
+ 
+ * 表示一个群组被删除。
+ */
+public class GroupRemoved {
+    public final int group_index;
+    // ...
+}
+```
+
+### 集群（或者称之为会议）
+集群相当于一个临时的语音聊天室，最多只能有一个集群在进行。
+集群是跟群组绑定的，一个群组内的成员可以发起一个集群对讲，组内成员可以选择参与到这个集群中。
+对集群的操作有如下几种：
+#### 主动开启集群
+可通过ECSdk.startMeeting来启动集群。参数为一个群组索引，表示启动该组的集群会议。
+
+(下面一段代码表示创建一个群组，添加一些用户，并启动集群的过程)
+
+```java
+// 1 创建群组.
+final int groupIdx = sdk.createGroup("test");
+int[] idxs = new int[userIdxs.size()];
+for (int i = 0; i < idxs.length; i++) {
+    idxs[i] = userIdxs.get(i);
+}
+// 2 邀请所选用户加入群组.
+sdk.addUserToGroup(groupIdx, idxs);
+// 3 开启集群.
+final int r = sdk.startMeeting(groupIdx);
+```
+
+
+
+#### 被动加入集群
+当某个用户主动开启集群后，系统会向组内其他成员发起集群邀请信息.SDK底层会收到这个邀请信息,从而做出如下两种相关动作:
+
+- 直接加入集群并抛出**MeetingStart**通知上层(默认模式),注意这时如果已经在集群了,会断开当前集群,从而加入新的集群.
+- 抛出**MeetingPreStart**事件通知上层,由用户决定是否加入集群(拦截模式)
+
+其中第二种模式我们称之为拦截模式,可通过接口**ECSdk.setMeetingStartIntercepted**来设置是否启动拦截模式.
+当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,后即可决定是否加入集群.示例代码如下
+```java
+/**
+        当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,即可决定是否加入集群
+     * @param mps
+     */
+    @Subscribe
+    public void onMeetingPreStart(MeetingPreStart mps){
+        final int group_index = mps.groupIndex;
+        final int sMeetingRoomOperatorUserIndex = mps.userIndex;
+
+        // 下面的代码是直接启动集群了.
+        // 而且如果有老的集群,先关掉老的集群.
+
+        final ECSdk sdk = MainActivity21.sdk;
+        binding.logInfo.append("拦截模式下,集群对讲启动了.尝试加入集群. " + group_index + "\n");
+        final ProgressDialog show = ProgressDialog.show(getActivity(), "集群对讲", "集群对讲，正在加入中...", false);
+        AsyncTask.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    // 可能已经有老的集群在启动中，先终止。
+                    sdk.stopMeeting();
+                    final int r = sdk.startMeeting(group_index);
+                    ...
+                } finally {
+                    show.dismiss();
+                }
+            }
+        });
+    }
+
+```
+当不启动拦截模式时,SDK会自动加入集群,并向上层抛出**MeetingStart**事件.
+注意,这两个事件只会二选一,不会同时存在.
+两个事件的定义分别如下:
+
+MeetingPreStart:
+```java
+public class MeetingPreStart {
+
+    public final int groupIndex, userIndex;
+    public MeetingPreStart(int groupIndex, int userIndex) {
+        this.groupIndex = groupIndex;
+        this.userIndex = userIndex;
+    }
+}
+```
+MeetingStart:
+```java
+/**
+  * 表示群组的集群对讲开始
+ */
+public class MeetingStart {
+    /**
+     * 群组索引
+     */
+    public final int group_index;
+    /**
+     * 0表示成功加入到了集群中；否则表示加入集群对讲失败的错误码。
+     */
+    public final int errorCode;
+    // ...
+}
+```
+
+当用户加入集群后，其他相关用户会收到用户加入集群的事件，从而可更新集群信息：
+```java
+/**
+ * 表示一个用户加入了集群
+ */
+
+public class MeetingUserAdded {
+    public final int group_index;   //群组索引
+    public final int user_index;    //用户索引
+    // ...
+}
+```
+#### 查询参与集群的用户
+可用过ECSdk.queryMeetingUsers查询参与集群的用户，该接口返回一个数组，数组元素定义如下：
+```java
+    public static class Meeting_User_Info {
+        public int nUserIndex;      // 用户索引
+        public int nReadFlag;       // 是否可听话（已弃用）
+        public int nWriteFlag;      // 是否可说话（已弃用）
+    }
+```
+#### 退出集群
+如果正在集群内，那调用ECSdk.stopMeeting()，可以离开集群。某个人离开集群后，相关人员会收到用户退出集群的事件，从而可更新集群信息：
+```java
+/**
+* 表示用户退出集群了。
+ */
+public class MeetingUserRemoved {
+    public final int group_index;   //群组索引
+    public final int user_index;    //用户索引
+
+    // ...
+}
+
+```
+#### 集群终止
+当所有用户退出集群，或者群组被删除时，相关人员会收到集群终止的事件。
+```java
+
+public class MeetingStoped {
+    public final int group_index;
+    // ...
+}
+
+```
+
+
+## 媒体推送过程
+
+一个媒体推送，我们称之为一个会话，遵循这样一个过程：
+
+>  发起 --> 启动或暂停 --> 终止
+
+需要注意的是，SDK保证了同一时刻只能存在一个推送会话，即一个会话终止后，才会有下一个会话发起。
+
+### 发起
+
+有两种模式发起一个推送会话，被动推送模式和主动推送模式。
+
+- 被动推送 
+
+  在APP作为一个推送设备上线后，播放器可以向该设备发起播放视频请求。设备会收到这个请求，然后发起推送。这就属于被动推送。
+
+  当播放端发起请求时，APP会收到StartVideoReq（在内部媒体源模式下）或者StartVideoReqExternal（外部媒体源模式下）事件。
+
+  ```java
+  @Subscribe
+  public void onVideoReq(ECSdk.StartVideoReq req) {        // 内部媒体源模式下，收到视频推送请求。
+    // ...
+  }
+  ```
+
+  或者：
+
+  ```java
+  /**
+       * 表示收到了推送外部媒体源的请求。
+       *  收到外部视频推送请求。这个回调，仅当设置了外部媒体工作模式，即：setExternalMode(true)时才会调用。
+       * @param external
+       */
+  @Subscribe
+  public void onExternalMedia(StartVideoReqExternal external) {
+    // ...
+  }
+  ```
+
+  然后在这两个事件里启动上传即可。
+
+  关于[媒体源]()，请看下节介绍。
+
+  ​
+
+- 主动推送 
+
+   APP可以向服务器请求推送，这属于主动推送。
+
+  ​
+
+  值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会进入上面两个事件的回调内。（就像是被动推送模式一样）
+
+  下面的代码为发起推送请求的接口：
+
+  ```java
+  // 第一个参数表示通道号,对于SDK固定填0就可以
+  // 第二个参数表示上传原因.目前仅在服务器端做一个日志记录功能
+  // 上传成功后,服务器会在未来某个时机发起申请视频的请求.当终端掉线后,再重连时,也会再继续申请.除非手动取消上传为止.
+  // 用户信息里面里面有个上传状态,可根据该状态来判断某个用户是否正在上传视频.
+  final int r = sdk.uploadVideo(0, "主动上传");
+  Log.i(TAG,"uploadvideo:" + r);
+  ```
+
+  在推送请求成功后，客户端可调用取消推送来结束推送状态：
+
+  ```java
+  inal int r = sdk.cancelUploadVideo(0);
+  ```
+  **注意**
+  由于同一时刻只有一次推送会话，因此需要十分留意"挂起"状态，即暂停推送状态。这个状态下，客户端看不到视频，也不会再发起新的会话；这样感觉就像进入一种假死状态。所以，如果不想推送视频了，尽量不要留在暂停状态，应该主动调用stopVideo结束会话。
+
+  ​
+### 启动/暂停
+
+请看下节[媒体源]()里面对于启动/暂停推送的介绍。
+
+
+
+### 终止
+
+在没有任何客户端观看，或者取消推送，或者网络等原因导致推送异常等情况下，推送会自动终止。SDK层会释放相关资源；
+
+用户也可以主动停止推送，sdk里面有stopVideo的方法，调用后即可终止推送。
+
+在推送终止后,会收到VideoStreamError的事件.
+
+```java
+    @Subscribe
+    public void onVideoStreamDone(VideoStreamError error) {
+        binding.logInfo.append("视频停止上传");
+    }
+```
+
+
+
+不管是外部媒体还是内部媒体，都需要遵循这样的推送过程。如果没有收到推送请求或者没有主动发起过推送就尝试进行推送（调用startStream 或者 pumpH264VideoEX\pumpPCMAudioEX），那并不会推送成功。
+
+
+
+## 媒体源
+
+SDK支持两种媒体源，内部媒体源和外部媒体源。
+### 内部媒体源
+
+即由设备内部的摄像头、麦克风采集的视频、声音；
+
+####   视频推送的过程：
+
+1.  启动摄像头服务；
+
+   ```Java
+   // 1 启动摄像头服务；
+   Intent camera = new Intent(this, BackgroundCameraService.class);
+   // 表示是否自动推送，如果否，那并不启动推送。
+   camera.putExtra(VideoParam.KEY_BOOLEAN_AUTO_STREAM, true);
+   // 启动的摄像头索引。0表示后置，1表示前置。
+   camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 1);
+   startService(camera);
+   ```
+
+   ​
+
+2. 打开预览窗口；
+
+   ```Java
+   // 2 开启摄像头预览
+   Intent intent = new Intent(this, CameraActivity.class);
+   startActivity(intent);
+   ```
+
+   ​
+
+3. 调用startStream启动推送。
+
+  - 如果启动摄像头服务时，没有启动推送，那如果后续需要，可以手动启动推送。调用接口startStream或者stopStream可以动态启动、暂停视频推送。
+
+  ```java
+  Intent camera = new Intent(this, BackgroundCameraService.class);
+  bindService(camera, new ServiceConnection() {
+    @Override
+    public void onServiceConnected(ComponentName name, IBinder service) {
+      if (service != null && service instanceof BackgroundCameraService.CameraBinder){
+        BackgroundCameraService.CameraBinder binder = (BackgroundCameraService.CameraBinder) service;
+        // 暂停推送送。
+        // binder.stopStream();
+        // 启动推送
+        // binder.startStream();
+      }
+    }
+
+    @Override
+    public void onServiceDisconnected(ComponentName name) {
+
+    }
+  }, 0);
+
+  ```
+
+  - 如果启动摄像头服务同时启动了推送，那就不需要再调用startStream了。
+
+####  音频推送的过程：
+
+  SDK内部处理了音频采集、编码等过程，用户可以控制是否推送音频。比如可在按住按键时才推送音频，松开按键暂停推送。很简单，发送一个Event即可实现：
+
+```java
+@Override
+public boolean onTouch(View v, MotionEvent event) {
+  if (event.getAction() == MotionEvent.ACTION_DOWN) {
+    bus.post(new AudioAction(true));	// 表示启动音频推送
+    binding.pressToTalk.setText("正在说话");
+  } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+    bus.post(new AudioAction(false));	// 表示暂停音频推送
+    binding.pressToTalk.setText("按住说话");
+  }
+  return true;
+}
+```
+
+
+
+### 外部媒体源
+
+ SDK支持由调用者自己塞入媒体数据，视频目前支持H.264，音频支持PCM（8k，单声道，16bit）
+推送的过程：
+调用pump相关接口进行推送。
+
+```java
+// 推送视频
+sdk.pumpH264VideoEX(buffer, 0, length, true, 720, 480, System.currentTimeMillis());
+// 推送音频
+sdk.pumpPCMAudioEX(buffer, 0, length, header.getLong(32)/1000);
+```
+
+如果不调用，则推送会暂停。
+
+在外部媒体源停止的时候,需要调用对应的pumpXXXEnd接口来告知SDK层释放相关资源.
+
+下面是一个推送外部媒体源的典型用例:
+
+```java
+try {
+	do {
+        // 推送外部视频源              
+		sdk.pumpH264VideoEX(f.buffer, f.offset, f.length, f.keyFrame, 480, 640, f.timeStamp);
+		//推送外部音频源
+        sdk.pumpPCMAudioEX(f.buffer, f.offset, f.length, f.timeStamp);
+      ...
+    } while (!quiting);
+}catch (Exception ex){
+  ex.printStackTrace();
+} finally {
+  	// 推送结束.
+    sdk.pumpAudioEnd();
+    sdk.pumpVideoEnd();
+    ...
+}
+```
+
+
+
+
+
+## 请求播放对方视频
+
+DEMO里面A用户播放B的视频的时候,是这样一个过程:
+```
+协商 --> 播放
+```
+### 协商
+协商就是A向B请求视频的过程,即A用户请求B的视频,B收到提示,B可以选择同意与拒绝并给A应答.
+
+#### 1. A请求B的视频
+
+```java
+    private void reqiestVideo(final EC.User_Info info) {
+        final ProgressDialog show = ProgressDialog.show(this, getString(R.string.app_name), "请稍候");
+        AsyncTask.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final int r = sdk.requestVideo(info.nIndex, 0, mPreviewVideoDialogIndex);
+                    if (r != 0) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                binding.logInfo.append("请求观看视频失败，错误码：" + r + "\n");
+                            }
+                        });
+                        return;
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            binding.logInfo.append("观看视频请求已发出，等待对方接受\n");
+                        }
+                    });
+                } finally {
+                    show.dismiss();
+                }
+            }
+        });
+    }
+```
+#### 2. B收到A的请求,并作出应答:
+
+```java
+    @Subscribe
+    public void onVideoReq(ECSdk.StartVideoReq req) {        // 收到视频上传请求。
+        // 这里，弹出个对话框让用户选择是否上传。
+        new AlertDialog.Builder(getActivity()).setTitle("收到视频推送请求").setPositiveButton("启动推送视频", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                // ...同意上传.
+            }
+        }).setNegativeButton("不推送", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+				// 不同意
+            }
+        }).show();
+    }
+```
+#### 3. A收到B的应答:
+
+当B拒绝A观看视频,这是A做出相关提示即可,并不进行视频播放.
+```java
+    @Subscribe
+    public void onVideoRequestRejected(VideoRequestRejected rejected){
+        binding.logInfo.append("用户拒绝您观看视频请求["+rejected.dialog_index+"]." + rejected.code + "\n");
+    }
+```
+
+当B同意A观看视频
+```java
+/**
+ * 表示请求观看别人视频的时候,对方同意了.
+ * @param accepted
+ */
+@Subscribe
+public void onVideoRequestAccepted(VideoRequestAccepted accepted){
+    MainActivity21 main = (MainActivity21) getActivity();
+    binding.logInfo.append("用户["+main.mRequestVideoUser.szName+"]同意您观看视频请求["+accepted.dialog_index+"]." + "\n");   
+}
+```
+
+​        **值得注意的是**,这个协商的过程,只是在应用层面进行的,服务器端并不进行实际鉴权,所以协商的过程上不是必需的,也就是说A直接播放B的视频,也可以播放.用户可以根据自己的需求,加上协商,或者不加协商.
+### 播放
+收到B的同意的应答后,A可以启动一个PlayFragment进行实际的播放了.PlayFragment专门处理视频播放业务.
+```java
+PlayFragment playFragment = PlayFragment.newInstance(getActivity(), main.mRequestVideoUser.szUserID, 0, accepted.ip, accepted.port, accepted.token);
+getActivity().getSupportFragmentManager().beginTransaction().add(android.R.id.content, playFragment).addToBackStack(null).commit();
+```
+PlayFragment支持一系列设置参数.播放某个用户的视频,需要传入该用户的userID(作为播放的PUID),视频通道索引(一般为0,一个安卓的设备仅支持一个通道).
+另外还包括如下的播放参数,可通过Bundle传给PlayFragment.
+```java
+
+    /**
+     * 1表示使能播放音频，0表示不使能。
+     */
+    public static final String KEY_INT_AUDIO_ENABLE = "audio-enable";
+    /**
+     * 允许的延迟时间。网络情况不好时，将该值设大一些，播放效果会更流畅一些，但是会牺牲实时性。
+     */
+    public static final String KEY_INT_VIDEO_DELAY_US = "video-delay";
+    /**
+     * streamId 播放的视频流的id
+     */
+    public static final String KEY_INT_STREAM_ID = "stream-id";
+
+    /**
+     * 传输流的模式，TCP或者UDP
+     */
+    public static final String KEY_INT_TRANSPORT_MODE = "start-stream-transport-mode";
+
+    /**
+     * 是否禁止使用硬解码
+     */
+    public static final String KEY_BOOLEAN_FORBID_HW_ON_VIDEO = "forbid-hw-on-video";
+    /**
+     * 是否观看视频结束时清屏
+     */
+    public static final String KEY_BOOLEAN_PUSH_BLANK_BUFFERS_ON_STOP = "push-blank-buffers-on-stop";
+
+```
+这些参数以"KEY_TYPE_XXX"形式存在,TYPE为INT表示为int型的参数,STR表示为字符串型参数,BOOLEAN表示未布尔型参数.比如如果只需要播放视频,不播放音频时候,可以这样设置:
+```java
+        PlayFragment fragment = new PlayFragment();
+        Bundle args = new Bundle();
+        args.putInt(StreamParam.KEY_INT_AUDIO_ENABLE, enableAudio ? 1:0);    
+        fragment.setArguments(args);
+```
+### 推送
+A启动播放后,B会收到视频推送的指令,这时便可启动视频推送，具体视频推送过程可点击[这里]()。
+
+
 
 
 ##  文件上传
