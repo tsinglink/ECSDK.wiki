@@ -1,9 +1,17 @@
 **目录**
+
+* [前言][前言]
+
+* [登录与注销][登录与注销]
+
+* [用户与部门][用户与部门]
+
 * [群组与集群][群组与集群]
 
      [- 群组][群组]
 
      [- 集群][集群]
+
 * [媒体推送过程][媒体推送过程]   
 
      [- 发起][发起]
@@ -11,26 +19,33 @@
      [- 启动/暂停][启动]
 
      [- 终止][终止]
+
 * [媒体源][媒体源]
 
      [- 内部媒体源][内部媒体源]
 
      [- 外部媒体源][外部媒体源]
+
 * [请求播放视频][请求播放视频]
 
      [- 协商][协商]  
- 
+
      [- 播放][播放]
 
      [- 推送][推送]  
+
 * [文件上传][文件上传]
+
 * [短消息][短消息]
 
      [(1) 发送消息][发送消息]
 
      [(2) 展示消息][展示消息]
+
 * [视频][视频]
+
 * [发送GPS][发送GPS]
+
 * [对讲][对讲]
 
      [- 主动发起对讲][主动发起对讲]
@@ -38,6 +53,148 @@
      [- 被动接收到对讲申请][被动接收到对讲申请]
 
      [- 对讲建立和结束][对讲建立和结束]
+
+* [返回码说明][返回码说明]
+
+
+
+
+
+ ## 前言
+
+  在系统开发前，首先弄清楚几个概念:
+
+  - **用户**   即使用该系统拥有唯一的用户索引的人，用户在系统的不同操作，使得用户的某些状态也在随之进行着改变，具体定义参见[用户][用户]。
+
+  - **部门**   即用户所属组织，每个用户必所属一个部门，部门之下还允许有子部门。具体定义参见[部门][部门]。
+
+  - **群组**   相当于一个讨论组，可创建、删除、增删里面的用户，具体参见[群组][群组]。
+
+  - **集群**    相当于一个临时的语音聊天室，具体参见[集群][集群]。
+
+    开发过程中若遇到问题可参考[常见问题][常见问题]文档，或联系我们。
+
+
+
+
+
+  ## 登录与注销
+
+输入账号和密码，点击登录，调用`sdk.register()`获取注册平台上登录用户的信息，若你的账号和密码与注册平台上的用户信息一致，显示登录成功后，就可以开始进行主要功能的开发了，否则显示登录失败。 成功登录后，系统做了以下几件事：
+
+- 获取（本/所有）部门的用户并展示
+
+​        系统通过`sdk.queryDepartmentUsers(myInfo.departmentIdx)`来获取本部门下的所有用户信息【**注**：`sdk.queryDepartmentUsers(0)`可获取所有部门下的用户】，并且依照这些用户信息的不同，来进行不同的显示。
+
+- 订阅用户的GPS推送
+
+​        依据获取到的用户信息，订阅用户（除本用户外）的GPS，这样就可以收到这些用户的GPS的推送了
+
+```java
+ sdk.subscribeUserGPS(usrs)
+```
+
+- 订阅摄像头GPS
+
+  ```java
+  // 获取本部门下所有摄像头设备
+   EC.DEVICE_INFO[] infos = sdk.queryDepartmentDevices(myInfo.departmentIdx);
+   ArrayList<String> puids = new ArrayList<String>();
+   for (EC.DEVICE_INFO di : infos) {
+          puids.add(di.szPUID);
+           }
+    sdk.subscribeCameraGPS(puids); // 订阅这些摄像头的GPS，这样就可以收到这些摄像头的GPS的推送了。
+  ```
+
+- 获取所有活动的对讲信息
+
+  可通过`ECSdk.queryActiveTalks()`来查询所有活动的对讲信息，返回一个对讲信息的数组。对讲信息对象的定义如下：
+
+  ```java
+   public static class Talk_Info {
+          public int nDialogIndex;  //对讲的唯一索引
+          public int nCallerIndex;  //主叫用户的索引
+          public int nCalleeIndex;  //被叫用户的索引
+          public int nTime;    //对讲时间
+      }
+  ```
+
+  关于对讲的介绍可点击[这里][对讲]。
+
+  ​
+
+  **注销当前账户**，可调用`sdk.unRegister()`,并且释放SDK实例`ECSdk.release(sdk)`，需要进行`MainActivity.sdk = sdk = null`,同时清空相关数据`TheApp.clean()`。
+
+  【注：释放SDK实例函数  `void release(ECSdk sdk)`当该函数调后后，SDK对象（即本函数参数）不再有  效，不应再使用，如果必要，需初始化新的实例】
+
+  ​
+
+ ##  用户与部门
+
+ * ### 用户
+
+     本项目中关于用户的定义如下：
+
+     ```java
+      public static class User_Info {
+      public int nIndex;       //用户的唯一索引
+      public String szUserID;  //用户的ID
+      public String szName;    //用户名
+      public int nOnline;      //是否在线
+      public int nDepartmentIndex;  //所在部门的索引
+      public int nUpload;           // 上传状态
+      }
+     ```
+     另外对当前登录用户的定义：
+
+```java
+    public static class MyInfo {
+           public final int userIdx;  //用户索引      
+           public final int departmentIdx; //用户所在部门的索引   
+           public final String srcId;  //用户的ID，即用户名
+  }
+```
+
+查询用户:
+
+  ```java
+   /**
+       * 查询部门下的用户
+       * @param department 部门索引， 0表示查询所有部门下的用户
+       * @return 用户数组
+       */
+  public EC.User_Info[] queryDepartmentUsers(final int department){
+  }
+  ```
+
+
+
+ * ### 部门
+
+     部门的定义
+
+  ```java
+   public static class Department_Info {
+          public int nIndex;       //部门的唯一索引
+          public String szName;    //部门名
+          public int nParentIndex; //所属父部门的索引
+      }
+  ```
+
+ 查询部门列表
+
+  ```java
+      /**
+       * 获取部门列表
+       * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
+       *
+       * @return 部门的数组
+       */
+      public EC.Department_Info[] queryDepartments(){
+      }
+  ```
+
+
 
 
 
@@ -128,8 +285,6 @@ sdk.addUserToGroup(groupIdx, idxs);
 // 3 开启集群.
 final int r = sdk.startMeeting(groupIdx);
 ```
-
-
 
 #### 被动加入集群
 当某个用户主动开启集群后，系统会向组内其他成员发起集群邀请信息.SDK底层会收到这个邀请信息,从而做出如下两种相关动作:
@@ -251,6 +406,9 @@ public class MeetingStoped {
 ```
 
 
+
+
+
 ## 媒体推送过程
 
 一个媒体推送，我们称之为一个会话，遵循这样一个过程：
@@ -298,11 +456,9 @@ public class MeetingStoped {
 
 - 主动推送 
 
-   APP可以向服务器请求推送，这属于主动推送。
+   APP可以向服务器请求推送，这属于主动推送
 
-  ​
-
-  值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会进入上面两个事件的回调内。（就像是被动推送模式一样）
+​        值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的 将来向APP再发送上传命令，这时候，APP也会进入上面两个事件的回调内。（就像是被动推送模式一样）
 
   下面的代码为发起推送请求的接口：
 
@@ -328,8 +484,6 @@ public class MeetingStoped {
 
 请看下节[媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90)里面对于启动/暂停推送的介绍。
 
-
-
 ### 终止
 
 在没有任何客户端观看，或者取消推送，或者网络等原因导致推送异常等情况下，推送会自动终止。SDK层会释放相关资源；
@@ -345,9 +499,9 @@ public class MeetingStoped {
     }
 ```
 
-
-
 不管是外部媒体还是内部媒体，都需要遵循这样的推送过程。如果没有收到推送请求或者没有主动发起过推送就尝试进行推送（调用startStream 或者 pumpH264VideoEX\pumpPCMAudioEX），那并不会推送成功。
+
+
 
 
 
@@ -678,6 +832,8 @@ A启动播放后,B会收到视频推送的指令,这时便可启动视频推送�
 
 
 
+
+
 ## 短消息
 
 相关短消息界面在IMActivity类中，该界面有两项功能消息展示和发送消息。在这两项功能里，都涉及到两种不同的消息，一种是用户消息，即一对一的对话消息；另一种是群组消息，即多人聊天的消息。
@@ -898,6 +1054,8 @@ if (ui != null){
 
 
 
+
+
 ## 视频
 
 视频功能一般步骤：
@@ -1001,6 +1159,10 @@ PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putBoo
 stopService(new Intent(this, BackgroundCameraService.class));
 ```
 
+
+
+
+
 ## 发送GPS
 
 调用ECSdk里的void writeGPSData(double lng, double lat, double bearing, double speed, double alt)方法（参数：经度，纬度，方位，速度，高度）
@@ -1008,6 +1170,10 @@ stopService(new Intent(this, BackgroundCameraService.class));
  // 这里模拟发送一个固定的GPS数据。
         sdk.writeGPSData(118.01242, 31.0324, 0.0, 0.0, 0.0);
 ```
+
+
+
+
 
 ## 对讲
 
@@ -1172,7 +1338,68 @@ String text = "收到了" + name + "的对话请求。\n";
        */
   public synchronized void stopTalk() 
   ```
+
 - 对讲结束,这时候会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
+
+
+
+
+
+## 返回码说明
+
+| 返回码        | 错误码描述                                    | 说明                  |
+| :--------- | ---------------------------------------- | ------------------- |
+| 10000      | Operating is in progress                 | 应急系统内部出错，请联系网管！     |
+| 10001      | Unkown error                             | 通过索引查不到对应的对象        |
+| 10002      | Memory allocation error                  | 用户已经在线              |
+| 10003      | Unkown frame info                        | Unkown frame info   |
+| 10004      | Audio play failed                        | 用户不在线               |
+| 10005      | Audio decode failed                      | 用户没有权限访问            |
+| 10006      | Sem Error                                | 已经存在                |
+| 10007      | Thread error                             | 请求被拒绝               |
+| 10008      | Device not support                       | 终端类型不支持             |
+| 10009      | User not exists                          | 用户不存在               |
+| 10010      | No permission                            | 操作没权限               |
+| 10011      | User is busy.                            | 用户正忙                |
+| 20001      | User not gotten                          | 未能获取到自己的索引          |
+| 20002      | User group not gotten                    | 查询用户分组失败            |
+| 20003      | Start meeting failed.maybe already started | 开启集群对讲失败，可能已经在集群对讲了 |
+| 20004      | Connection closed                        | 与服务器连接已断开           |
+| 20005      | Team talk connection closed              | 集群通道意外断开            |
+| -30200     | User is not valid                        | 用户不合法               |
+| -30104     | Redirect error                           | 平台返回的重定向失败          |
+| -30108     | TCP receive error                        | TCP接收错误             |
+| -30109     | TCP send error                           | TCP发送出错             |
+| -30110     | Receive data timeout                     | 接收数据超时              |
+| -30201     | Unreachable                              | 平台地址不可达             |
+| -30202     | Unreachable                              | 平台地址不可达             |
+| -30203     | Unreachable                              | 平台地址不可达             |
+| -30204     | Unreachable                              | 平台地址不可达             |
+| -30251     | Password error                           | 平台返回密码错误            |
+| -30252     | PUID is not exists                       | 平台返回PUID不存在         |
+| -30253     | PUID is disabled                         | 平台返回PUID被禁用         |
+| -30254     | Post body is error                       | 平台返回POST报文格式出错      |
+| -30255     | The number of pu is full                 | 平台返回PU接入数已满         |
+| -30256     | PUID is invalid                          | 平台返回非法的厂商ID         |
+| -30257     | PUID is in use                           | 平台返回PUID已被使用        |
+| -30258     | The device ID is already online          | 平台返回DevID已在线        |
+| -30259     | EPID's password is error                 | 平台返回厂商密码错误          |
+| -104       | Redirect error                           | 平台返回的重定向失败          |
+| -108       | TCP receive error                        | TCP接收错误             |
+| -109       | TCP send error                           | TCP发送出错             |
+| -110       | Receive data timeout                     | 接收数据超时              |
+| -201~ -204 | Unreachable                              | 平台地址不可达             |
+| -251       | Password error                           | 平台返回密码错误            |
+| -252       | PUID is not exists                       | 平台返回PUID不存在         |
+| -253       | PUID is disabled                         | 平台返回PUID被禁用         |
+| -254       | Post body is error                       | 平台返回POST报文格式出错      |
+| -255       | The number of pu is full                 | 平台返回PU接入数已满         |
+| -256       | PUID is invalid                          | 平台返回非法的厂商ID         |
+| -257       | PUID is in use                           | 平台返回PUID已被使用        |
+| -258       | The device ID is already online          | 平台返回DevID已在线        |
+| -259       | EPID's password is error                 | 平台返回厂商密码错误          |
+
+  
 
 [群组与集群]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84%E4%B8%8E%E9%9B%86%E7%BE%A4
 
@@ -1221,3 +1448,4 @@ String text = "收到了" + name + "的对话请求。\n";
 [对讲建立和结束]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F
 
 [主动发起对讲]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2
+
