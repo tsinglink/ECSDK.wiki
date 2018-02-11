@@ -1,62 +1,63 @@
 **目录**
 
-* [前言][前言]
+<!-- TOC -->
 
-* [登录与注销][登录与注销]
+- [登录与注销](#登录与注销)
+- [群组与集群](#群组与集群)
+    - [群组](#群组)
+        - [查询](#查询)
+        - [创建](#创建)
+        - [添加用户](#添加用户)
+        - [删除用户](#删除用户)
+        - [删除](#删除)
+    - [集群](#集群)
+        - [主动开启集群](#主动开启集群)
+        - [被动加入集群](#被动加入集群)
+        - [查询参与集群的用户](#查询参与集群的用户)
+        - [退出集群](#退出集群)
+        - [集群终止](#集群终止)
+- [对讲](#对讲)
+    - [主动发起对讲](#主动发起对讲)
+    - [被动接收到对讲申请](#被动接收到对讲申请)
+    - [对讲建立和结束](#对讲建立和结束)
+- [媒体推送过程](#媒体推送过程)
+    - [发起](#发起)
+    - [启动/暂停](#启动暂停)
+    - [终止](#终止)
+- [媒体源](#媒体源)
+    - [内部媒体源](#内部媒体源)
+        - [视频推送的过程](#视频推送的过程)
+        - [音频推送的过程](#音频推送的过程)
+    - [外部媒体源](#外部媒体源)
+- [请求播放对方视频](#请求播放对方视频)
+    - [协商](#协商)
+        - [1. A请求B的视频](#1-a请求b的视频)
+        - [2. B收到A的请求,并作出应答:](#2-b收到a的请求并作出应答)
+        - [3. A收到B的应答:](#3-a收到b的应答)
+    - [播放](#播放)
+    - [推送](#推送)
+- [文件上传](#文件上传)
+- [短消息](#短消息)
+    - [( 1 )  发送消息](#-1---发送消息)
+        - [用户消息](#用户消息)
+        - [群组消息](#群组消息)
+    - [( 2 ) 展示消息](#-2--展示消息)
+- [视频](#视频)
+    - [1. 启动摄像头服务](#1-启动摄像头服务)
+    - [2.  打开预览窗口](#2--打开预览窗口)
+    - [3. 摄像头的使用功能](#3-摄像头的使用功能)
+        - [功能1:  切换](#功能1--切换)
+        - [功能2:  抓拍](#功能2--抓拍)
+        - [功能3:  录像](#功能3--录像)
+            - [启动录像](#启动录像)
+            - [终止录像](#终止录像)
+        - [功能4:  叠加GPS](#功能4--叠加gps)
+        - [功能5:  使能文字叠加](#功能5--使能文字叠加)
+    - [4.  退出](#4--退出)
+- [发送GPS](#发送gps)
+- [返回码说明](#返回码说明)
 
-* [用户与部门][用户与部门]
-
-* [群组与集群][群组与集群]
-
-     [- 群组][群组]
-
-     [- 集群][集群]
-
-* [媒体推送过程][媒体推送过程]   
-
-     [- 发起][发起]
-
-     [- 启动/暂停][启动]
-
-     [- 终止][终止]
-
-* [媒体源][媒体源]
-
-     [- 内部媒体源][内部媒体源]
-
-     [- 外部媒体源][外部媒体源]
-
-* [请求播放视频][请求播放视频]
-
-     [- 协商][协商]  
-
-     [- 播放][播放]
-
-     [- 推送][推送]  
-
-* [文件上传][文件上传]
-
-* [短消息][短消息]
-
-     [(1) 发送消息][发送消息]
-
-     [(2) 展示消息][展示消息]
-
-* [视频][视频]
-
-* [发送GPS][发送GPS]
-
-* [对讲][对讲]
-
-     [- 主动发起对讲][主动发起对讲]
-
-     [- 被动接收到对讲申请][被动接收到对讲申请]
-
-     [- 对讲建立和结束][对讲建立和结束]
-
-* [返回码说明][返回码说明]
-
-
+<!-- /TOC -->
 
 
 
@@ -64,19 +65,17 @@
 
   在对**应急指挥系统**进行开发前，首先弄清楚几个概念:
 
-  - **用户**   即系统内的成员，事先由管理员分配。用户拥有唯一的ID，具体定义参见[用户][用户]。
+  - **用户**   即系统内的成员，事先由管理员分配。用户拥有唯一的ID，具体定义参见[用户](#用户)。
 
-  - **部门**   即用户所属组织，每个用户必所属一个部门，部门之下还允许有子部门，部门也是由管理员分配得来的。具体定义参见[部门][部门]。
+  - **部门**   即用户所属组织，每个用户必所属一个部门，部门之下还允许有子部门，部门也是由管理员分配得来的。具体定义参见[部门](#部门)。
 
-  - **群组**   相当于一个讨论组，用户可创建、删除一个群组，并且给群组添加、删除成员。具体参见[群组][群组]。
+  - **群组**   相当于一个讨论组，用户可创建、删除一个群组，并且给群组添加、删除成员。具体参见[群组](#群组)。
 
-  - **集群**   相当于一个临时的语音聊天室，具体参见[集群][集群]。
+  - **集群**   相当于一个临时的语音聊天室，具体参见 [集群](#集群)。
   
   - **监控点** 一个独立的监控设备（摄像头），该设备可接入到应急指挥系统，这样其他用户就可以预览设备的视频、查看其位置等等。
 
-    开发过程中若遇到问题可参考[常见问题][常见问题]文档，或联系我们。
-
-
+    开发过程中若遇到问题可参考[常见问题](#常见问题)文档，或联系我们。
 
 
 
@@ -92,6 +91,7 @@
   **注销当前账户**，可调用`sdk.unRegister()`,并且释放SDK实例`ECSdk.release(sdk)`，需要进行`MainActivity.sdk = sdk = null`,同时清空相关数据`TheApp.clean()`。
 
   【注：释放SDK实例函数  `void release(ECSdk sdk)`当该函数调后后，SDK对象（即本函数参数）不再有  效，不应再使用，如果必要，需初始化新的实例】
+
 
  ## 获取其他用户或者监控点的位置信息
     
@@ -195,191 +195,11 @@
       }
   ```
 
-## 对讲
-
-一个对讲的过程,称之为一个会话.会话ID表示唯一的一个对讲过程.
-```java
- /**
-     * 这里抽象出一个类，表示用户的额外信息。SDK里面并不提供这些信息，这只是上层应用做的抽象。
-     */
-    public static class UserInfoEx {
-        // 下面变量某个为true，表示当前用户正在主叫或被叫
-        public boolean asCaller, asCallee;
-        /**
-         * 会话ID.一个对讲会话对应着一个dialog_idx.如果正在对讲则为非0,并且上面两个值其中一个为true
-         */
-        public int dialog_idx;
-        /**
-         * 下面变量为true，表示当前用户正在群组中讲话.
-         */
-        public boolean speakingInGroup;
-    }
-```
-
-### 主动发起对讲
-
-通过requestTalk函数来发起对讲.
-
-```java
-    /**
-     * 请求对讲
-     *
-     * @param nUserIndex   对方的索引
-     * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
-     * @return	0表示成功,否则为错误码
-     */
-    public int requestTalk(final int nUserIndex, final int[] nDialogIndex)
-```
-
-发起对讲成功后,被叫用户会收到对讲申请,具体见下一小节.
-
-###  被动接收到对讲申请
-
-被动接收到对讲申请时,会收到TalkRequest事件.
-
-```java
-@Subscribe
-public void onReceivedTalkInvite(final TalkRequest call) 
-```
-
-TalkRequest类的成员变量有：
-
-```java
-    public boolean bCaller;    //是否是主叫
-    public int dialog_index;   //对讲唯一索引
-    public boolean videoCall;  //是否是视频通话
-
-    public int peerIndex;   //主叫用户的索引
-    public String IP;   //分发服务的IP
-    public int Port;    //分发服务的Port
-    public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
-
-    public String Token1;    //客户端用来获取流的令牌  自己用
-    public String Token2;   //对方用
-    public int video_dlg_index; //视频通话的唯一索引   
-```
-类中还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
-
-```java
-/**
-     * 表示接通对讲
-     * @param callback  接通结果回调.
-     */
-public void yes(final Call.TalkEstablishedCallback callback) 
-```
-
-Call.TalkEstablishedCallback定义如下:
-
-```java
-public interface TalkEstablishedCallback {
-  /**
-         * 对讲过程建立或者出错.
-         * @param error     0表示对讲过程建立成功,否则表示错误码
-         */
-  void onTalkEstablished(int error);
-}
-```
-
-接受到对讲申请的处理，一般如下
-
-- 从用户列表中查找主叫用户,并在页面上提醒显示
-
-```java
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-final String name = ui == null ? call.peerIndex + "":ui.szName;
-String text = "收到了" + name + "的对话请求。\n";
-```
-- 接听或者挂断对讲会话
-
-  ```java
-  //接收对讲请求
-  call.yes(new Call.TalkEstablishedCallback() {
-    //实现接口里的方法
-    @Override
-    public void onTalkEstablished(final int error) {
-      binding.logInfo.post(new Runnable() {
-        @Override
-        public void run() {
-          // 在页面上显示当前对讲的状态
-          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
-          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
-        }
-      });
-    }
-  });
-  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
-  ```
-
-  ```java
-  call.no();  //直接拒绝对讲
-  ```
-
-当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
-
-### 对讲建立和结束
-
-- 语音通道建立,这时候会收到TalkBegin事件,可以在这里更新对讲双方的对讲状态.示例代码如下:
-
-```java
-     public void onTalkBegin(TalkBegin tb) {
-        if (tb.dialogIdx == mDialogIndex[0])
-            binding.logInfo.append("对讲已开始\n");
-       //dialogIdx="" caller="" callee="" 
-        int dialogIdx = tb.dialogIdx; 对讲索引
-        int caller = tb.caller;    主叫用户
-        int callee = tb.callee;    被叫用户
-        
-        // 更新对讲状态       被叫
-        MainActivity21.UserInfoEx uie = mUserInfoEx.get(caller); //从SparseArray获取为key为主叫用户的额外信息
-        if (uie == null) uie = new MainActivity21.UserInfoEx();  //判断uie是否存在，不存在则新建，存在就修改
-        uie.asCallee = true;  
-        uie.asCaller = false;  
-        uie.dialog_idx = dialogIdx;
-        mUserInfoEx.put(callee, uie); 
-         
-        // 更新对讲状态       主叫
-        uie = mUserInfoEx.get(caller);
-        if (uie == null) uie = new MainActivity21.UserInfoEx();
-        uie.asCallee = false;
-        uie.asCaller = true;
-        uie.dialog_idx = dialogIdx;
-        mUserInfoEx.put(callee, uie); //使用SparseArray来保存主叫用户关于对讲的额外信息
-
-        binding.recycler.getAdapter().notifyDataSetChanged();
-    }
-```
-
-- 挂断对讲 调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
-
-  ```java
-  /**
-       * 终止对讲
-       */
-  public synchronized void stopTalk() 
-  ```
-
-- 对讲结束,这时候会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
-
-
-- 获取所有活动的对讲信息
-    
-    服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
-
-  ```java
-   public static class Talk_Info {
-          public int nDialogIndex;  //对讲的唯一索引
-          public int nCallerIndex;  //主叫用户的索引
-          public int nCalleeIndex;  //被叫用户的索引
-          public int nTime;    //对讲时间
-      }
-  ```
-
 ## 群组与集群
 
 ### 群组
 
-群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起[集群对讲](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%9B%86%E7%BE%A4%E6%88%96%E8%80%85%E7%A7%B0%E4%B9%8B%E4%B8%BA%E4%BC%9A%E8%AE%AE)。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
+群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起 [集群](#集群)对讲。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
 对群组的操作有以下几种：
 #### 查询
 可通过ECSdk.queryGroups来查询用户所在的所有群组，返回一个群组的数组。群组对象的定义如下：
@@ -441,188 +261,8 @@ public class GroupRemoved {
 }
 ```
 
-## 对讲
-
-一个对讲的过程,称之为一个会话.会话ID表示唯一的一个对讲过程.
-```java
- /**
-     * 这里抽象出一个类，表示用户的额外信息。SDK里面并不提供这些信息，这只是上层应用做的抽象。
-     */
-    public static class UserInfoEx {
-        // 下面变量某个为true，表示当前用户正在主叫或被叫
-        public boolean asCaller, asCallee;
-        /**
-         * 会话ID.一个对讲会话对应着一个dialog_idx.如果正在对讲则为非0,并且上面两个值其中一个为true
-         */
-        public int dialog_idx;
-        /**
-         * 下面变量为true，表示当前用户正在群组中讲话.
-         */
-        public boolean speakingInGroup;
-    }
-```
-
-### 主动发起对讲
-
-通过requestTalk函数来发起对讲.
-
-```java
-    /**
-     * 请求对讲
-     *
-     * @param nUserIndex   对方的索引
-     * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
-     * @return	0表示成功,否则为错误码
-     */
-    public int requestTalk(final int nUserIndex, final int[] nDialogIndex)
-```
-
-发起对讲成功后,被叫用户会收到对讲申请,具体见下一小节.
-
-###  被动接收到对讲申请
-
-被动接收到对讲申请时,会收到TalkRequest事件.
-
-```java
-@Subscribe
-public void onReceivedTalkInvite(final TalkRequest call) 
-```
-
-TalkRequest类的成员变量有：
-
-```java
-    public boolean bCaller;    //是否是主叫
-    public int dialog_index;   //对讲唯一索引
-    public boolean videoCall;  //是否是视频通话
-
-    public int peerIndex;   //主叫用户的索引
-    public String IP;   //分发服务的IP
-    public int Port;    //分发服务的Port
-    public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
-
-    public String Token1;    //客户端用来获取流的令牌  自己用
-    public String Token2;   //对方用
-    public int video_dlg_index; //视频通话的唯一索引   
-```
-类中还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
-
-```java
-/**
-     * 表示接通对讲
-     * @param callback  接通结果回调.
-     */
-public void yes(final Call.TalkEstablishedCallback callback) 
-```
-
-Call.TalkEstablishedCallback定义如下:
-
-```java
-public interface TalkEstablishedCallback {
-  /**
-         * 对讲过程建立或者出错.
-         * @param error     0表示对讲过程建立成功,否则表示错误码
-         */
-  void onTalkEstablished(int error);
-}
-```
-
-接受到对讲申请的处理，一般如下
-
-- 从用户列表中查找主叫用户,并在页面上提醒显示
-
-```java
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-final String name = ui == null ? call.peerIndex + "":ui.szName;
-String text = "收到了" + name + "的对话请求。\n";
-```
-- 接听或者挂断对讲会话
-
-  ```java
-  //接收对讲请求
-  call.yes(new Call.TalkEstablishedCallback() {
-    //实现接口里的方法
-    @Override
-    public void onTalkEstablished(final int error) {
-      binding.logInfo.post(new Runnable() {
-        @Override
-        public void run() {
-          // 在页面上显示当前对讲的状态
-          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
-          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
-        }
-      });
-    }
-  });
-  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
-  ```
-
-  ```java
-  call.no();  //直接拒绝对讲
-  ```
-
-当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
-
-### 对讲建立和结束
-
-- 语音通道建立,这时候会收到TalkBegin事件,可以在这里更新对讲双方的对讲状态.示例代码如下:
-
-```java
-     public void onTalkBegin(TalkBegin tb) {
-        if (tb.dialogIdx == mDialogIndex[0])
-            binding.logInfo.append("对讲已开始\n");
-       //dialogIdx="" caller="" callee="" 
-        int dialogIdx = tb.dialogIdx; 对讲索引
-        int caller = tb.caller;    主叫用户
-        int callee = tb.callee;    被叫用户
-        
-        // 更新对讲状态       被叫
-        MainActivity21.UserInfoEx uie = mUserInfoEx.get(caller); //从SparseArray获取为key为主叫用户的额外信息
-        if (uie == null) uie = new MainActivity21.UserInfoEx();  //判断uie是否存在，不存在则新建，存在就修改
-        uie.asCallee = true;  
-        uie.asCaller = false;  
-        uie.dialog_idx = dialogIdx;
-        mUserInfoEx.put(callee, uie); 
-         
-        // 更新对讲状态       主叫
-        uie = mUserInfoEx.get(caller);
-        if (uie == null) uie = new MainActivity21.UserInfoEx();
-        uie.asCallee = false;
-        uie.asCaller = true;
-        uie.dialog_idx = dialogIdx;
-        mUserInfoEx.put(callee, uie); //使用SparseArray来保存主叫用户关于对讲的额外信息
-
-        binding.recycler.getAdapter().notifyDataSetChanged();
-    }
-```
-
-- 挂断对讲 调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
-
-  ```java
-  /**
-       * 终止对讲
-       */
-  public synchronized void stopTalk() 
-  ```
-
-- 对讲结束,这时候会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
-
-
-- 获取所有活动的对讲信息
-    
-    服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
-
-  ```java
-   public static class Talk_Info {
-          public int nDialogIndex;  //对讲的唯一索引
-          public int nCallerIndex;  //主叫用户的索引
-          public int nCalleeIndex;  //被叫用户的索引
-          public int nTime;    //对讲时间
-      }
-  ```
-
-### 集群（或者称之为会议）
-集群相当于一个临时的语音聊天室，最多只能有一个集群在进行。
+### 集群
+或者称之为会议,集群相当于一个临时的语音聊天室，最多只能有一个集群在进行。
 集群是跟群组绑定的，一个群组内的成员可以发起一个集群对讲，组内成员可以选择参与到这个集群中。
 对集群的操作有如下几种：
 #### 主动开启集群
@@ -762,6 +402,186 @@ public class MeetingStoped {
 
 ```
 
+## 对讲
+
+一个对讲的过程,称之为一个会话.会话ID表示唯一的一个对讲过程.
+```java
+ /**
+     * 这里抽象出一个类，表示用户的额外信息。SDK里面并不提供这些信息，这只是上层应用做的抽象。
+     */
+    public static class UserInfoEx {
+        // 下面变量某个为true，表示当前用户正在主叫或被叫
+        public boolean asCaller, asCallee;
+        /**
+         * 会话ID.一个对讲会话对应着一个dialog_idx.如果正在对讲则为非0,并且上面两个值其中一个为true
+         */
+        public int dialog_idx;
+        /**
+         * 下面变量为true，表示当前用户正在群组中讲话.
+         */
+        public boolean speakingInGroup;
+    }
+```
+
+### 主动发起对讲
+
+通过requestTalk函数来发起对讲.
+
+```java
+    /**
+     * 请求对讲
+     *
+     * @param nUserIndex   对方的索引
+     * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
+     * @return	0表示成功,否则为错误码
+     */
+    public int requestTalk(final int nUserIndex, final int[] nDialogIndex)
+```
+
+发起对讲成功后,被叫用户会收到对讲申请,具体见下一小节.
+
+###  被动接收到对讲申请
+
+被动接收到对讲申请时,会收到TalkRequest事件.
+
+```java
+@Subscribe
+public void onReceivedTalkInvite(final TalkRequest call) 
+```
+
+TalkRequest类的成员变量有：
+
+```java
+    public boolean bCaller;    //是否是主叫
+    public int dialog_index;   //对讲唯一索引
+    public boolean videoCall;  //是否是视频通话
+
+    public int peerIndex;   //主叫用户的索引
+    public String IP;   //分发服务的IP
+    public int Port;    //分发服务的Port
+    public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
+
+    public String Token1;    //客户端用来获取流的令牌  自己用
+    public String Token2;   //对方用
+    public int video_dlg_index; //视频通话的唯一索引   
+```
+类中还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
+
+```java
+/**
+     * 表示接通对讲
+     * @param callback  接通结果回调.
+     */
+public void yes(final Call.TalkEstablishedCallback callback) 
+```
+
+Call.TalkEstablishedCallback定义如下:
+
+```java
+public interface TalkEstablishedCallback {
+  /**
+         * 对讲过程建立或者出错.
+         * @param error     0表示对讲过程建立成功,否则表示错误码
+         */
+  void onTalkEstablished(int error);
+}
+```
+
+接受到对讲申请的处理，一般如下
+
+- 从用户列表中查找主叫用户,并在页面上提醒显示
+
+```java
+EC.User_Info ui = TheApp.Users.get(call.peerIndex);
+EC.User_Info ui = TheApp.Users.get(call.peerIndex);
+final String name = ui == null ? call.peerIndex + "":ui.szName;
+String text = "收到了" + name + "的对话请求。\n";
+```
+- 接听或者挂断对讲会话
+
+  ```java
+  //接收对讲请求
+  call.yes(new Call.TalkEstablishedCallback() {
+    //实现接口里的方法
+    @Override
+    public void onTalkEstablished(final int error) {
+      binding.logInfo.post(new Runnable() {
+        @Override
+        public void run() {
+          // 在页面上显示当前对讲的状态
+          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
+          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
+        }
+      });
+    }
+  });
+  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
+  ```
+
+  ```java
+  call.no();  //直接拒绝对讲
+  ```
+
+当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
+
+### 对讲建立和结束
+
+- 语音通道建立,这时候会收到TalkBegin事件,可以在这里更新对讲双方的对讲状态.示例代码如下:
+
+```java
+     public void onTalkBegin(TalkBegin tb) {
+        if (tb.dialogIdx == mDialogIndex[0])
+            binding.logInfo.append("对讲已开始\n");
+       //dialogIdx="" caller="" callee="" 
+        int dialogIdx = tb.dialogIdx; 对讲索引
+        int caller = tb.caller;    主叫用户
+        int callee = tb.callee;    被叫用户
+        
+        // 更新对讲状态       被叫
+        MainActivity21.UserInfoEx uie = mUserInfoEx.get(caller); //从SparseArray获取为key为主叫用户的额外信息
+        if (uie == null) uie = new MainActivity21.UserInfoEx();  //判断uie是否存在，不存在则新建，存在就修改
+        uie.asCallee = true;  
+        uie.asCaller = false;  
+        uie.dialog_idx = dialogIdx;
+        mUserInfoEx.put(callee, uie); 
+         
+        // 更新对讲状态       主叫
+        uie = mUserInfoEx.get(caller);
+        if (uie == null) uie = new MainActivity21.UserInfoEx();
+        uie.asCallee = false;
+        uie.asCaller = true;
+        uie.dialog_idx = dialogIdx;
+        mUserInfoEx.put(callee, uie); //使用SparseArray来保存主叫用户关于对讲的额外信息
+
+        binding.recycler.getAdapter().notifyDataSetChanged();
+    }
+```
+
+- 挂断对讲 调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
+
+  ```java
+  /**
+       * 终止对讲
+       */
+  public synchronized void stopTalk() 
+  ```
+
+- 对讲结束,这时候会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
+
+
+- 获取所有活动的对讲信息
+    
+    服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
+
+  ```java
+   public static class Talk_Info {
+          public int nDialogIndex;  //对讲的唯一索引
+          public int nCallerIndex;  //主叫用户的索引
+          public int nCalleeIndex;  //被叫用户的索引
+          public int nTime;    //对讲时间
+      }
+  ```
+
 ## 媒体推送过程
 
 一个媒体推送，我们称之为一个会话，遵循这样一个过程：
@@ -803,7 +623,7 @@ public class MeetingStoped {
 
   然后在这两个事件里启动上传即可。
 
-  关于[媒体源]()，请看下节介绍。
+  关于[媒体源](#媒体源)，请看下节介绍。
 
   ​
 
@@ -835,7 +655,7 @@ public class MeetingStoped {
   ​
 ### 启动/暂停
 
-请看下节[媒体源](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90)里面对于启动/暂停推送的介绍。
+请看下节[媒体源](#媒体源)里面对于启动/暂停推送的介绍。
 
 ### 终止
 
@@ -865,10 +685,9 @@ SDK支持两种媒体源，内部媒体源和外部媒体源。
 
 即由设备内部的摄像头、麦克风采集的视频、声音；
 
-####   视频推送的过程：
+####   视频推送的过程
 
 1.  启动摄像头服务；
-
    ```Java
    // 1 启动摄像头服务；
    Intent camera = new Intent(this, BackgroundCameraService.class);
@@ -879,17 +698,12 @@ SDK支持两种媒体源，内部媒体源和外部媒体源。
    startService(camera);
    ```
 
-   ​
-
 2. 打开预览窗口；
-
-   ```Java
+ ```Java
    // 2 开启摄像头预览
    Intent intent = new Intent(this, CameraActivity.class);
    startActivity(intent);
-   ```
-
-   ​
+ ```
 
 3. 调用startStream启动推送。
 
@@ -919,7 +733,7 @@ SDK支持两种媒体源，内部媒体源和外部媒体源。
 
   - 如果启动摄像头服务同时启动了推送，那就不需要再调用startStream了。
 
-####  音频推送的过程：
+####  音频推送的过程
 
   SDK内部处理了音频采集、编码等过程，用户可以控制是否推送音频。比如可在按住按键时才推送音频，松开按键暂停推送。很简单，发送一个Event即可实现：
 
@@ -1107,7 +921,7 @@ PlayFragment支持一系列设置参数.播放某个用户的视频,需要传入
         fragment.setArguments(args);
 ```
 ### 推送
-A启动播放后,B会收到视频推送的指令,这时便可启动视频推送，具体视频推送过程可点击[这里](https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A7%86%E9%A2%91%E6%8E%A8%E9%80%81%E7%9A%84%E8%BF%87%E7%A8%8B)。
+A启动播放后,B会收到视频推送的指令,这时便可启动视频推送，具体参见[视频推送的过程](#视频推送的过程)。
 
 
 ##  文件上传
@@ -1508,8 +1322,6 @@ stopService(new Intent(this, BackgroundCameraService.class));
 ```
 
 
-
-
 ## 返回码说明
 
 | 返回码        | 错误码描述                                    | 说明                  |
@@ -1563,65 +1375,4 @@ stopService(new Intent(this, BackgroundCameraService.class));
 | -257       | PUID is in use                           | 平台返回PUID已被使用        |
 | -258       | The device ID is already online          | 平台返回DevID已在线        |
 | -259       | EPID's password is error                 | 平台返回厂商密码错误          |
-
-  
-
-[群组与集群]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84%E4%B8%8E%E9%9B%86%E7%BE%A4
-
-[群组]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BE%A4%E7%BB%84
-
-[集群]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%9B%86%E7%BE%A4%E6%88%96%E8%80%85%E7%A7%B0%E4%B9%8B%E4%B8%BA%E4%BC%9A%E8%AE%AE
-
-[媒体推送过程]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%8E%A8%E9%80%81%E8%BF%87%E7%A8%8B
-
-[发起]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E8%B5%B7
-
-[启动]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%90%AF%E5%8A%A8%E6%9A%82%E5%81%9C
-
-[终止]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%BB%88%E6%AD%A2
-
-[媒体源]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AA%92%E4%BD%93%E6%BA%90
-
-[内部媒体源]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%86%85%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90
-
-[外部媒体源]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%A4%96%E9%83%A8%E5%AA%92%E4%BD%93%E6%BA%90
-
-[请求播放视频]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%AF%B7%E6%B1%82%E6%92%AD%E6%94%BE%E5%AF%B9%E6%96%B9%E8%A7%86%E9%A2%91
-
-[协商]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8D%8F%E5%95%86
-
-[播放]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%92%AD%E6%94%BE
-
-[推送]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%8E%A8%E9%80%81
-
-[文件上传]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E6%96%87%E4%BB%B6%E4%B8%8A%E4%BC%A0
-
-[短消息]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%9F%AD%E6%B6%88%E6%81%AF
-
-[发送消息]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#-1---%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF
-
-[展示消息]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#-2--%E5%B1%95%E7%A4%BA%E6%B6%88%E6%81%AF
-
-[视频]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A7%86%E9%A2%91
-
-[发送GPS]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%8F%91%E9%80%81gps
-
-[对讲]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2
-
-[被动接收到对讲申请]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%A2%AB%E5%8A%A8%E6%8E%A5%E6%94%B6%E5%88%B0%E5%AF%B9%E8%AE%B2%E7%94%B3%E8%AF%B7
-
-[对讲建立和结束]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%AF%B9%E8%AE%B2%E5%BB%BA%E7%AB%8B%E5%92%8C%E7%BB%93%E6%9D%9F
-
-[主动发起对讲]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2
-
-[部门]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%83%A8%E9%97%A8
-
-[前言]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%89%8D%E8%A8%80
-
-[用户与部门]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%94%A8%E6%88%B7%E4%B8%8E%E9%83%A8%E9%97%A8
-
-[登录与注销]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%99%BB%E5%BD%95%E4%B8%8E%E6%B3%A8%E9%94%80
-
-[返回码说明]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%BF%94%E5%9B%9E%E7%A0%81%E8%AF%B4%E6%98%8E
-
 
