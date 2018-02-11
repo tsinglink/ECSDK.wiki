@@ -1449,3 +1449,14 @@ String text = "收到了" + name + "的对话请求。\n";
 
 [主动发起对讲]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E4%B8%BB%E5%8A%A8%E5%8F%91%E8%B5%B7%E5%AF%B9%E8%AE%B2
 
+[部门]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E9%83%A8%E9%97%A8
+
+[前言]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E5%89%8D%E8%A8%80
+
+[用户与部门]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%94%A8%E6%88%B7%E4%B8%8E%E9%83%A8%E9%97%A8
+
+[登录与注销]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E7%99%BB%E5%BD%95%E4%B8%8E%E6%B3%A8%E9%94%80
+
+[返回码说明]:https://github.com/tsinglink/ECSDK/wiki/ECSDK%E5%BC%80%E5%8F%91%E6%8C%87%E5%BC%95#%E8%BF%94%E5%9B%9E%E7%A0%81%E8%AF%B4%E6%98%8E
+
+
