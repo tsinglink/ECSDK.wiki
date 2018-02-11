@@ -81,12 +81,31 @@
 ## 登录与注销
 
 调用`sdk.register()`进行登录。登录成功后，可获取到用户对应的ID与部门ID。成功登录后，一般需要查询用户列表，进而进行一系列其他操作，通过下面的方法来查询部门和用户：
+- 查询部门
+```java
+    /**
+     * 获取部门列表
+     * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
+     * @return 部门数组
+     */
+    public EC.Department_Info[] queryDepartments() {
+        ...
+    }
+```  
+- 查询（本/所有）部门的用户
 
-- 获取（本/所有）部门的用户并展示
-
-    系统通过`sdk.queryDepartmentUsers(myInfo.departmentIdx)`来获取本部门下的所有用户信息【**注**：`sdk.queryDepartmentUsers(0)`可获取所有部门下的用户】，并且依照这些用户信息的不同，来进行不同的显示。
+    系统通过当前登录用户的部门ID，使用`sdk.queryDepartmentUsers(myInfo.departmentIdx) `来获取本部门下的所有用户信息【**注**：`sdk.queryDepartmentUsers(0)`可获取所有部门下的用户】，并且依照这些用户信息的不同，来进行不同的显示。
+```java
+    /**
+     * 查询部门下的用户。
+     * @param department 部门索引，0表示查询所有部门下的用户
+     * @return  用户数组
+     */
+    public EC.User_Info[] queryDepartmentUsers(final int department) {
+        ...
+    }
+```
  ​
-
   **注销当前账户**，可调用`sdk.unRegister()`,并且释放SDK实例`ECSdk.release(sdk)`，需要进行`MainActivity.sdk = sdk = null`,同时清空相关数据`TheApp.clean()`。
 
   【注：释放SDK实例函数  `void release(ECSdk sdk)`当该函数调后后，SDK对象（即本函数参数）不再有  效，不应再使用，如果必要，需初始化新的实例】
@@ -181,7 +200,8 @@
       }
   ```
 
- 查询部门列表
+获取
+部门列表
 
   ```java
       /**
