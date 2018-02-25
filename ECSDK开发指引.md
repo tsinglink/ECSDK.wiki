@@ -20,7 +20,13 @@
 
 <!-- TOC -->
 
+- [接口返回值定义规范](#接口返回值定义规范)
 - [登录与注销](#登录与注销)
+    - [初始化](#初始化)
+    - [登录](#登录)
+    - [注销](#注销)
+    - [反初始化​](#反初始化​)
+- [获取其他用户或者监控点的位置信息](#获取其他用户或者监控点的位置信息)
 - [群组与集群](#群组与集群)
     - [群组](#群组)
         - [查询](#查询)
@@ -76,11 +82,80 @@
 - [返回码说明](#返回码说明)
 
 <!-- /TOC -->
+## 接口返回值定义规范
+因为ECSdk主要向平台端进行远程交互，所以接口可能会执行不成功。成功与否，可通过错误码（[返回码说明](#返回码说明)。）来进行判断。获取错误码主要有两种途径：
+- 通过返回值获取
+    
+    返回类型为int的接口，可通过返回值来判断，返回0表示成功，其它为错误,示例如下：
+    ```java
+    final int r = sdk.requestTalk(info.nIndex, talkInfo.mDialogIndex);
+    if (r != 0) {
+        // 请求对讲失败，错误码： r
+        return;
+    }
+    // 请求对讲成功。
+    ```
+- 通过异常获取
 
+    返回类型非int的接口，可通过`ECSdk.ECResponseErrorException`异常来获取到错误码,示例如下：
+    ```java
+    try {
+        myInfo = sdk.register();
+        
+    } catch (final ECSdk.ECResponseErrorException e) {
+        e.printStackTrace();
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                binding.logInfo.append("登录失败，错误码：" + DisplayFilter.translate(e.getErrorCode()) + "\n");
+            }
+        });
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    } catch (ExecutionException e) {
+        e.printStackTrace();
+    } finally {
+    }
+    ```
 
 ## 登录与注销
 
-调用`sdk.register()`进行登录。登录成功后，可获取到用户对应的ID与部门ID。成功登录后，一般需要查询用户列表，进而进行一系列其他操作，通过下面的方法来查询部门和用户：
+### 初始化
+
+可通过init21函数创建一个ECSDK实例。
+```java
+    /**
+     * 2.1版本获取SDK实例。全局应该只有一个该实例。<p>该接口需要在主线程调用
+     *
+     * @param context    app context
+     * @param bus        event bus实例，可通过EventBus接收一些服务器发送的事件，SDK内部的状态等。
+     * @param address    服务器地址
+     * @param port       服务器端口
+     * @param nmcPort    NMC服务器端口
+     * @param user       用户名
+     * @param pwd        密码
+     * @param version    版本号码   一般填APP自己的版本号。此版本号可在应急平台上查看
+     * @param fixAddress 是否透过网闸登录服务器
+     * @return sdk实例
+     */
+    public synchronized static ECSdk init21(Context context, Bus bus, String address, int port, int nmcPort, String user, String pwd, String version, boolean fixAddress) {
+        ...
+    }
+```
+### 登录
+调用`sdk.register()`进行登录。
+```java
+    /**
+     * 登录平台
+     *
+     * @return 登录用户的信息。
+     */
+    public MyInfo register() throws ECResponseErrorException, ExecutionException, InterruptedException 
+```
+若登录成功则返回MyInfo类型的数据（即当前登录用户的信息，具体参见[用户](#用户)），从而可获取到用户对应的ID与部门ID，若不成功，则抛出异常信息。
+成功登录后，一般需要查询用户列表，进而进行一系列其他操作。
+
+通过下面的方法来查询部门和用户：
 - 查询部门
 ```java
     /**
@@ -105,13 +180,27 @@
         ...
     }
 ```
- ​
-  **注销当前账户**，可调用`sdk.unRegister()`,并且释放SDK实例`ECSdk.release(sdk)`，需要进行`MainActivity.sdk = sdk = null`,同时清空相关数据`TheApp.clean()`。
+### 注销
+```java
+    /**
+     * 注销
+     */
+    public void unRegister() 
+```
 
-  【注：释放SDK实例函数  `void release(ECSdk sdk)`当该函数调后后，SDK对象（即本函数参数）不再有  效，不应再使用，如果必要，需初始化新的实例】
+### 反初始化​
+```java
+
+    /**
+     * 释放SDK实例。当该函数调后后，SDK对象（即本函数参数）不再有效，不应再使用，如果必要，再使用{@link #init21(Context, Bus, String, int, int, String, String, String, boolean) init21} 初始化新的实例。
+     *
+     * @param sdk
+     */
+    public synchronized static void release(ECSdk sdk) 
+```
 
 
- ## 获取其他用户或者监控点的位置信息
+## 获取其他用户或者监控点的位置信息
     
 - 订阅用户的GPS信息
 
