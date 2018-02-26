@@ -155,6 +155,7 @@
  - 5、视频消息体（VideoMessageBody）
 
      最多能录制10秒
+     
     `<Body Type="Video" Length="9" Size="9000">URL</Body>`
 
      ( Length：视频时长；
