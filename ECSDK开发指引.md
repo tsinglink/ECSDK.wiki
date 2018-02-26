@@ -21,6 +21,7 @@
 <!-- TOC -->
 
 - [接口返回值定义规范](#接口返回值定义规范)
+- [IM消息体格式](#im消息体格式)
 - [登录与注销](#登录与注销)
     - [初始化](#初始化)
     - [登录](#登录)
@@ -56,16 +57,16 @@
 - [请求播放对方视频](#请求播放对方视频)
     - [协商](#协商)
         - [1. A请求B的视频](#1-a请求b的视频)
-        - [2. B收到A的请求,并作出应答:](#2-b收到a的请求并作出应答)
-        - [3. A收到B的应答:](#3-a收到b的应答)
+        - [2. B收到A的请求,并作出应答](#2-b收到a的请求并作出应答)
+        - [3. A收到B的应答](#3-a收到b的应答)
     - [播放](#播放)
     - [推送](#推送)
 - [文件上传](#文件上传)
 - [短消息](#短消息)
-    - [( 1 )  发送消息](#-1---发送消息)
+    - [1. 发送消息](#1-发送消息)
         - [用户消息](#用户消息)
         - [群组消息](#群组消息)
-    - [( 2 ) 展示消息](#-2--展示消息)
+    - [2. 展示消息](#2-展示消息)
 - [视频](#视频)
     - [1. 启动摄像头服务](#1-启动摄像头服务)
     - [2.  打开预览窗口](#2--打开预览窗口)
@@ -82,6 +83,7 @@
 - [返回码说明](#返回码说明)
 
 <!-- /TOC -->
+
 ## 接口返回值定义规范
 因为ECSdk主要向平台端进行远程交互，所以接口可能会执行不成功。成功与否，可通过错误码（[返回码说明](#返回码说明)。）来进行判断。获取错误码主要有两种途径：
 - 通过返回值获取
@@ -117,7 +119,72 @@
     } finally {
     }
     ```
+## IM消息体格式
+   
+   应急指挥系统应该支持的消息类型如下：
 
+- 1、文本消息体 （TextMessageBody）；
+
+     `<Body Type="Text">这是一个文本消息！</Body>`
+
+ - 2、图片消息体（ImageMessageBody）；
+
+    `<Body Type="Image" Ext="图片的扩展名称">URL</Body>`
+
+   ( Ext：图片扩展名；URL: 图片文件上传后的URL )
+
+ - 3、附件消息体（FileMessageBody）；
+
+    `<Body Type="File" Title="附件名称" Ext="附件的扩展名称" Size="1024">URL</Body>`
+
+    ( Title : 附件名称；
+     Ext: 附件扩展名；
+     Size: 附件大小,单位B;
+     URL: 文件上传后的URL )
+
+ - 4、语音消息体（VoiceMessageBody）； 
+
+    最大只能录制60秒
+   
+    `<Body Type="Voice" Length="6" Size="9000">URL</Body>`
+
+    ( Length: 录制的时长，单位秒；
+      Size: 附件大小,单位B;
+      URL: 音频文件上传后的URL )
+
+ - 5、视频消息体（VideoMessageBody）
+
+     最多能录制10秒
+    `<Body Type="Video" Length="9" Size="9000">URL</Body>`
+
+     ( Length：视频时长；
+       Size: 附件大小,单位B;
+       URL： 视频上传后的URL; )
+
+ - 6、地理位置消息体（LocationMessageBody）
+
+    `<Body Type="Location" Lng="进度" Lat="纬度" Title="地理信息"></Body>`
+
+     ( Lng： 经度
+       Lat：纬度
+       Title： 地理信息 )
+
+
+ - 7、聊天状态消息（UserStateMessageBody）
+
+    `<Body Type="UserState" State="1"></Body>`
+
+    ( State: 聊天状态， 1开始输入；2停止输入； )
+
+
+ - 8、分享视频消息（ShareVideoMessageBody）
+
+    `<Body Type="ShareVideo" Title ="某某的视频">URL</Body>`
+
+    ( Title:通道信息；
+      URL: Icvs2://PUID/RES/Index;
+      有效时长：3600秒； )
+    
 ## 登录与注销
 
 ### 初始化
@@ -1114,7 +1181,9 @@ A启动播放后,B会收到视频推送的指令,这时便可启动视频推送�
     public static final int IM_TYPE_LOCATION = 4;      //位置消息类型
     public static final int IM_TYPE_FILE = 5;          //文件消息类型
 ```
-### ( 1 )  发送消息
+其中不同类型消息体参见[IM消息体格式](#im消息体格式)。
+
+###  1. 发送消息
 
 #### 用户消息
 
@@ -1172,7 +1241,7 @@ um.nIndex = idx[0];  //消息索引
 um.nUserIndex = TheApp.sMySelfIndex;  // 发送人.填用户自己
 um.nGroupIndex = groupInfo.nIndex;    //群组索引                          
 ```
-### ( 2 ) 展示消息
+###  2. 展示消息
 
 我们需要从服务器查询到消息,然后再展示到界面上,所以展示消息分为两步:
 
