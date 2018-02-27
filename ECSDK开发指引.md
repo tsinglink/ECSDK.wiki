@@ -21,7 +21,6 @@
 <!-- TOC -->
 
 - [接口返回值定义规范](#接口返回值定义规范)
-- [IM消息体格式](#im消息体格式)
 - [登录与注销](#登录与注销)
     - [初始化](#初始化)
     - [登录](#登录)
@@ -80,6 +79,7 @@
         - [功能5:  使能文字叠加](#功能5--使能文字叠加)
     - [4.  退出](#4--退出)
 - [发送GPS](#发送gps)
+- [IM消息体格式](#im消息体格式)
 - [返回码说明](#返回码说明)
 
 <!-- /TOC -->
@@ -119,73 +119,7 @@
     } finally {
     }
     ```
-## IM消息体格式
-   
-   应急指挥系统应该支持的消息类型如下：
 
-- 1、文本消息体 （TextMessageBody）；
-
-     `<Body Type="Text">这是一个文本消息！</Body>`
-
- - 2、图片消息体（ImageMessageBody）；
-
-    `<Body Type="Image" Ext="图片的扩展名称">URL</Body>`
-
-   ( Ext：图片扩展名；URL: 图片文件上传后的URL )
-
- - 3、附件消息体（FileMessageBody）；
-
-    `<Body Type="File" Title="附件名称" Ext="附件的扩展名称" Size="1024">URL</Body>`
-
-    ( Title : 附件名称；
-     Ext: 附件扩展名；
-     Size: 附件大小,单位B;
-     URL: 文件上传后的URL )
-
- - 4、语音消息体（VoiceMessageBody）； 
-
-    最大只能录制60秒
-   
-    `<Body Type="Voice" Length="6" Size="9000">URL</Body>`
-
-    ( Length: 录制的时长，单位秒；
-      Size: 附件大小,单位B;
-      URL: 音频文件上传后的URL )
-
- - 5、视频消息体（VideoMessageBody）
-
-     最多能录制10秒
-     
-    `<Body Type="Video" Length="9" Size="9000">URL</Body>`
-
-     ( Length：视频时长；
-       Size: 附件大小,单位B;
-       URL： 视频上传后的URL; )
-
- - 6、地理位置消息体（LocationMessageBody）
-
-    `<Body Type="Location" Lng="进度" Lat="纬度" Title="地理信息"></Body>`
-
-     ( Lng： 经度
-       Lat：纬度
-       Title： 地理信息 )
-
-
- - 7、聊天状态消息（UserStateMessageBody）
-
-    `<Body Type="UserState" State="1"></Body>`
-
-    ( State: 聊天状态， 1开始输入；2停止输入； )
-
-
- - 8、分享视频消息（ShareVideoMessageBody）
-
-    `<Body Type="ShareVideo" Title ="某某的视频">URL</Body>`
-
-    ( Title:通道信息；
-      URL: Icvs2://PUID/RES/Index;
-      有效时长：3600秒； )
-    
 ## 登录与注销
 
 ### 初始化
@@ -1498,7 +1432,73 @@ stopService(new Intent(this, BackgroundCameraService.class));
  // 这里模拟发送一个固定的GPS数据。
         sdk.writeGPSData(118.01242, 31.0324, 0.0, 0.0, 0.0);
 ```
+## IM消息体格式
+   
+   应急指挥系统应该支持的消息类型如下：
 
+- 1、文本消息体 （TextMessageBody）；
+
+     `<Body Type="Text">这是一个文本消息！</Body>`
+
+ - 2、图片消息体（ImageMessageBody）；
+
+    `<Body Type="Image" Ext="图片的扩展名称">URL</Body>`
+
+   ( Ext：图片扩展名；URL: 图片文件上传后的URL )
+
+ - 3、附件消息体（FileMessageBody）；
+
+    `<Body Type="File" Title="附件名称" Ext="附件的扩展名称" Size="1024">URL</Body>`
+
+    ( Title : 附件名称；
+     Ext: 附件扩展名；
+     Size: 附件大小,单位B;
+     URL: 文件上传后的URL )
+
+ - 4、语音消息体（VoiceMessageBody）； 
+
+    最大只能录制60秒
+   
+    `<Body Type="Voice" Length="6" Size="9000">URL</Body>`
+
+    ( Length: 录制的时长，单位秒；
+      Size: 附件大小,单位B;
+      URL: 音频文件上传后的URL )
+
+ - 5、视频消息体（VideoMessageBody）
+
+     最多能录制10秒
+     
+    `<Body Type="Video" Length="9" Size="9000">URL</Body>`
+
+     ( Length：视频时长；
+       Size: 附件大小,单位B;
+       URL： 视频上传后的URL; )
+
+ - 6、地理位置消息体（LocationMessageBody）
+
+    `<Body Type="Location" Lng="进度" Lat="纬度" Title="地理信息"></Body>`
+
+     ( Lng： 经度
+       Lat：纬度
+       Title： 地理信息 )
+
+
+ - 7、聊天状态消息（UserStateMessageBody）
+
+    `<Body Type="UserState" State="1"></Body>`
+
+    ( State: 聊天状态， 1开始输入；2停止输入； )
+
+
+ - 8、分享视频消息（ShareVideoMessageBody）
+
+    `<Body Type="ShareVideo" Title ="某某的视频">URL</Body>`
+
+    ( Title:通道信息；
+      URL: Icvs2://PUID/RES/Index;
+      有效时长：3600秒； )
+    
 
 ## 返回码说明
 
