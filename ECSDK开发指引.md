@@ -78,6 +78,7 @@
         - [功能4:  叠加GPS](#功能4--叠加gps)
         - [功能5:  使能文字叠加](#功能5--使能文字叠加)
     - [4.  退出](#4--退出)
+- [声音](#声音)
 - [发送GPS](#发送gps)
 - [IM消息体格式](#im消息体格式)
 - [返回码说明](#返回码说明)
@@ -1424,7 +1425,38 @@ PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putBoo
 ```java
 stopService(new Intent(this, BackgroundCameraService.class));
 ```
+## 声音
+ECSDK收到远端发来的声音数据后，会在底层进行播放。同时，sdk也支持将声音回调出来，以便上层处理。
 
+通过注册一个FarendAudioProcess回调来得到声音数据：
+```java
+        sdk.setFarendAudioProcessor(new AudioIO.FarendAudioProcess() {
+            @Override
+            public boolean onAudio(short[] pcm, int length, long timestampNano) {
+                // 如果返回true,则底层会把这段声音丢弃;
+                // 如果返回false,则底层会继续处理这段声音,比如进行播放.
+
+                Log.i(TAG,String.format("收到了远端发来的声音,长度:" + length));
+                return false;
+            }
+        });
+```
+FarendAudioProcess回调接口的定义如下：
+```java
+    /**
+     * 收到远端音频时的回调.
+     * Created by Administrator on 2018/03/01.
+     */
+    public static interface FarendAudioProcess {
+        /**
+         * @param pcm
+         * @param length
+         * @param timestampNano nanoTime        SystemClock.elapsedRealtimeNanos
+         * @return true表示底层忽略该端音频,false表示底层处理音频.比如收到对讲声音时进行播放.
+         */
+        public boolean onAudio(short[] pcm, int length, long timestampNano) ;
+    }
+```
 ## 发送GPS
 
 调用ECSdk里的void writeGPSData(double lng, double lat, double bearing, double speed, double alt)方法（参数：经度，纬度，方位，速度，高度）
