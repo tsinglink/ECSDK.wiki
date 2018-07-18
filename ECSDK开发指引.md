@@ -128,7 +128,7 @@
 可通过init21函数创建一个ECSDK实例。
 ```java
     /**
-     * 2.1版本获取SDK实例。全局应该只有一个该实例。<p>该接口需要在主线程调用
+     * 版本获取SDK实例。全局应该只有一个该实例。<p>该接口需要在主线程调用
      *
      * @param context    app context
      * @param bus        event bus实例，可通过EventBus接收一些服务器发送的事件，SDK内部的状态等。
