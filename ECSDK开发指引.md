@@ -946,22 +946,26 @@ DEMO里面A用户播放B的视频的时候,是这样一个过程:
 #### 2. B收到A的请求,并作出应答:
 
 ```java
+    /**
+     * 收到他人请求观看视频的请求.
+     * @param req
+     */
     @Subscribe
-    public void onVideoReq(ECSdk.StartVideoReq req) {        // 收到视频上传请求。
-        // 这里，弹出个对话框让用户选择是否上传。
-        new AlertDialog.Builder(getActivity()).setTitle("收到视频推送请求").setPositiveButton("启动推送视频", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                // ...同意上传.
-            }
-        }).setNegativeButton("不推送", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-				// 不同意
-            }
-        }).show();
+    public void onVideoRequested(VideoRequested req){
+        binding.logInfo.append("收到了" + req.user_index + "的观看视频请求[ "+req.dialog_index+"]。\n");
+        // 启动一个新的ACTIVITY,有同意和拒绝两个按钮.分别对应视频接听和视频挂断
+        StartVideoActivity.startActivity(getActivity(), req.user_index, req.dialog_index);
     }
 ```
+
+```java
+    // 视频接听
+    sdk.answerUserVideo(req.dialogIdx, 0);
+    // 视频挂断
+    sdk.answerUserVideo(req.dialogIdx, 1);
+```
+
+
 #### 3. A收到B的应答:
 
 当B拒绝A观看视频,这是A做出相关提示即可,并不进行视频播放.
