@@ -797,6 +797,22 @@ SDK支持两种媒体源，内部媒体源和外部媒体源。
 即由设备内部的摄像头、麦克风采集的视频、声音；
 
 ####   视频推送的过程
+1. 视频启动.在视频开始推送之前,SDK会发来一个`StartVideoReq`的指令.在这个指令的回调里,我们可以启动视频上传.
+```java
+    @Subscribe
+    public void onVideoReq(ECSdk.StartVideoReq req) {        // 收到视频上传指令。
+        // 启动摄像头服务和预览界面
+        Intent camera = new Intent(getActivity(), BackgroundCameraService.class);
+        // 这个参数表示，是否同时启动推送？如果为true，则尝试启动推送视频流。
+        camera.putExtra(VideoParam.KEY_BOOLEAN_AUTO_STREAM, true);
+        camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 1);
+        getContext().startService(camera);
+        // 2 开启摄像头预览
+        Intent intent = new Intent(getActivity(), CameraActivity.class);
+        startActivity(intent);
+    }
+```
+
 
 1.  启动摄像头服务；
    ```Java
