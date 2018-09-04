@@ -812,27 +812,7 @@ SDK支持两种媒体源，内部媒体源和外部媒体源。
         startActivity(intent);
     }
 ```
-
-
-1.  启动摄像头服务；
-   ```Java
-   // 1 启动摄像头服务；
-   Intent camera = new Intent(this, BackgroundCameraService.class);
-   // 表示是否自动推送，如果否，那并不启动推送。
-   camera.putExtra(VideoParam.KEY_BOOLEAN_AUTO_STREAM, true);
-   // 启动的摄像头索引。0表示后置，1表示前置。
-   camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 1);
-   startService(camera);
-   ```
-
-2. 打开预览窗口；
- ```Java
-   // 2 开启摄像头预览
-   Intent intent = new Intent(this, CameraActivity.class);
-   startActivity(intent);
- ```
-
-3. 调用startStream启动推送。
+2. 调用startStream启动推送。
 
   - 如果启动摄像头服务时，没有启动推送，那如果后续需要，可以手动启动推送。调用接口startStream或者stopStream可以动态启动、暂停视频推送。
 
