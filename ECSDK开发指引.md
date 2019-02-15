@@ -17,7 +17,6 @@
 
 
 **目录**
-
 <!-- TOC -->
 
 - [接口返回值定义规范](#接口返回值定义规范)
@@ -56,8 +55,8 @@
 - [请求播放对方视频](#请求播放对方视频)
     - [协商](#协商)
         - [1. A请求B的视频](#1-a请求b的视频)
-        - [2. B收到A的请求,并作出应答](#2-b收到a的请求并作出应答)
-        - [3. A收到B的应答](#3-a收到b的应答)
+        - [2. B收到A的请求,并作出应答:](#2-b收到a的请求并作出应答)
+        - [3. A收到B的应答:](#3-a收到b的应答)
     - [播放](#播放)
     - [推送](#推送)
 - [文件上传](#文件上传)
@@ -79,8 +78,11 @@
         - [功能5:  使能文字叠加](#功能5--使能文字叠加)
     - [4.  退出](#4--退出)
 - [声音](#声音)
+    - [播放声音](#播放声音)
+    - [采集声音](#采集声音)
 - [发送GPS](#发送gps)
 - [IM消息体格式](#im消息体格式)
+- [SDK所需权限](#sdk所需权限)
 - [返回码说明](#返回码说明)
 
 <!-- /TOC -->
@@ -1426,6 +1428,8 @@ PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putBoo
 stopService(new Intent(this, BackgroundCameraService.class));
 ```
 ## 声音
+
+### 播放声音
 ECSDK收到远端发来的声音数据后，会在底层进行播放。同时，sdk也支持将声音回调出来，以便上层处理。
 
 通过注册一个FarendAudioProcess回调来得到声音数据：
@@ -1457,6 +1461,16 @@ FarendAudioProcess回调接口的定义如下：
         public boolean onAudio(short[] pcm, int length, long timestampNano) ;
     }
 ```
+
+### 采集声音
+ECSDK默认使用设备的MIC来采集声音.sdk默认在一个会话开始时,启动mic采集,在所有会话结束后,停止mic采集.可通过接口:
+```
+// ECSDK.java
+public void setReleaseAudioRecorderWhenOutputAudioDisabled(boolean release) 
+```
+传入参数`true`来设置在音频输出不使能的情况下,自动释放mic.
+这种情况下,在使能音频输出情况,即调用`sdk.enableOutputAudio(true)`(比如当PTT按键按下)时,SDK会启动mic进行采集,反之,即调用`sdk.enableOutputAudio(false)`时,SDK释放MIC.
+
 ## 发送GPS
 
 调用ECSdk里的void writeGPSData(double lng, double lat, double bearing, double speed, double alt)方法（参数：经度，纬度，方位，速度，高度）
@@ -1531,7 +1545,11 @@ FarendAudioProcess回调接口的定义如下：
       URL: Icvs2://PUID/RES/Index;
       有效时长：3600秒； )
     
-
+## SDK所需权限
+- 摄像头 启动视频采集需要;
+- 写文件 录像\拍照需要;
+- 录音 对讲/集群时采集声音需要;
+- 网络  登录服务器需要;
 ## 返回码说明
 
 | 返回码        | 错误码描述                                    | 说明                  |
