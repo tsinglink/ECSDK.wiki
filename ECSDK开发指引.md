@@ -80,6 +80,7 @@
 - [声音](#声音)
     - [播放声音](#播放声音)
     - [采集声音](#采集声音)
+    - [自定义音频输入输出接口](#自定义音频输入输出接口)
 - [发送GPS](#发送gps)
 - [IM消息体格式](#im消息体格式)
 - [SDK所需权限](#sdk所需权限)
@@ -1470,6 +1471,55 @@ public void setReleaseAudioRecorderWhenOutputAudioDisabled(boolean release)
 ```
 传入参数`true`来设置在音频输出不使能的情况下,自动释放mic.
 这种情况下,在使能音频输出情况,即调用`sdk.enableOutputAudio(true)`(比如当PTT按键按下)时,SDK会启动mic进行采集,反之,即调用`sdk.enableOutputAudio(false)`时,SDK释放MIC.
+
+### 自定义音频输入输出接口
+用户可以在全局类中自定义实现静态的音频输入输出接口：
+```
+    //TheApp.java
+
+    //音频输入接口
+    static AbsAudioRecorder absAudioRecorder =  new AbsAudioRecorder() {
+        @Override
+        public void start() {
+
+        }
+
+        @Override
+        public int read(short[] audioData, int offsetInShorts, int sizeInShorts) {
+
+        }
+
+        @Override
+        public void release() {
+
+        }
+    };
+
+    //音频输出接口
+    static AbsAudioTrack absAudioTrack = new AbsAudioTrack() {
+        @Override
+        public void start() {
+
+        }
+
+        @Override
+        public int write(short[] audioData, int offsetInShorts, int sizeInShorts) {
+            
+        }
+
+        @Override
+        public void release() {
+           
+        }
+    };
+```
+之后可以通过 `sdk.setAudioRecorder(TheApp.absAudioRecorder)` 和 `sdk.setAudioTrack(TheApp.absAudioTrack)` 来使用自己的音频输入方法.
+```
+public void setAudioTrack(AbsAudioTrack track)
+
+public void setAudioRecorder(AbsAudioRecorder recorder)
+```
+如果用户没有自定义音频接口，则会使用SDK默认的音频输入输出方法。
 
 ## 发送GPS
 
