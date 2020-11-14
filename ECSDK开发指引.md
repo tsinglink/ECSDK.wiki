@@ -17,112 +17,44 @@
 
 
 **目录**
-<!-- TOC -->
 
-- [接口返回值定义规范](#接口返回值定义规范)
-- [登录与注销](#登录与注销)
-    - [初始化](#初始化)
-    - [登录](#登录)
-    - [注销](#注销)
-    - [反初始化​](#反初始化​)
-- [获取其他用户或者监控点的位置信息](#获取其他用户或者监控点的位置信息)
-- [群组与集群](#群组与集群)
-    - [群组](#群组)
-        - [查询](#查询)
-        - [创建](#创建)
-        - [添加用户](#添加用户)
-        - [删除用户](#删除用户)
-        - [删除](#删除)
-    - [集群](#集群)
-        - [主动开启集群](#主动开启集群)
-        - [被动加入集群](#被动加入集群)
-        - [查询参与集群的用户](#查询参与集群的用户)
-        - [退出集群](#退出集群)
-        - [集群终止](#集群终止)
-- [对讲](#对讲)
-    - [主动发起对讲](#主动发起对讲)
-    - [被动接收到对讲申请](#被动接收到对讲申请)
-    - [对讲建立和结束](#对讲建立和结束)
-- [媒体推送过程](#媒体推送过程)
-    - [发起](#发起)
-    - [启动/暂停](#启动暂停)
-    - [终止](#终止)
-- [媒体源](#媒体源)
-    - [内部媒体源](#内部媒体源)
-        - [视频推送的过程](#视频推送的过程)
-        - [音频推送的过程](#音频推送的过程)
-    - [外部媒体源](#外部媒体源)
-- [请求播放对方视频](#请求播放对方视频)
-    - [协商](#协商)
-        - [1. A请求B的视频](#1-a请求b的视频)
-        - [2. B收到A的请求,并作出应答:](#2-b收到a的请求并作出应答)
-        - [3. A收到B的应答:](#3-a收到b的应答)
-    - [播放](#播放)
-    - [推送](#推送)
-- [文件上传](#文件上传)
-- [短消息](#短消息)
-    - [1. 发送消息](#1-发送消息)
-        - [用户消息](#用户消息)
-        - [群组消息](#群组消息)
-    - [2. 展示消息](#2-展示消息)
-- [视频](#视频)
-    - [1. 启动摄像头服务](#1-启动摄像头服务)
-    - [2.  打开预览窗口](#2--打开预览窗口)
-    - [3. 摄像头的使用功能](#3-摄像头的使用功能)
-        - [功能1:  切换](#功能1--切换)
-        - [功能2:  抓拍](#功能2--抓拍)
-        - [功能3:  录像](#功能3--录像)
-            - [启动录像](#启动录像)
-            - [终止录像](#终止录像)
-        - [功能4:  叠加GPS](#功能4--叠加gps)
-        - [功能5:  使能文字叠加](#功能5--使能文字叠加)
-    - [4.  退出](#4--退出)
-- [声音](#声音)
-    - [播放声音](#播放声音)
-    - [采集声音](#采集声音)
-    - [自定义音频输入输出接口](#自定义音频输入输出接口)
-- [发送GPS](#发送gps)
-- [IM消息体格式](#im消息体格式)
-- [SDK所需权限](#sdk所需权限)
-- [返回码说明](#返回码说明)
-
-<!-- /TOC -->
+<!-- TOC -->autoauto- [接口返回值定义规范](#接口返回值定义规范)auto- [登录与注销](#登录与注销)auto    - [初始化](#初始化)auto    - [登录](#登录)auto    - [注销](#注销)auto    - [反初始化​](#反初始化​)auto- [获取其他用户或者监控点的位置信息](#获取其他用户或者监控点的位置信息)auto    - [部门](#部门)auto- [媒体推送过程](#媒体推送过程)auto    - [发起](#发起)auto        - [被动推送](#被动推送)auto        - [主动推送](#主动推送)auto    - [启动](#启动)autoauto<!-- /TOC -->
 
 ## 接口返回值定义规范
 因为ECSdk主要向平台端进行远程交互，所以接口可能会执行不成功。成功与否，可通过错误码（[返回码说明](#返回码说明)。）来进行判断。获取错误码主要有两种途径：
 - 通过返回值获取
-    
+  
     返回类型为int的接口，可通过返回值来判断，返回0表示成功，其它为错误,示例如下：
-    ```java
-    final int r = sdk.requestTalk(info.nIndex, talkInfo.mDialogIndex);
-    if (r != 0) {
-        // 请求对讲失败，错误码： r
-        return;
-    }
-    // 请求对讲成功。
-    ```
+```java
+final int r = sdk.requestTalk(info.nIndex, talkInfo.mDialogIndex);
+if (r != 0) {
+    // 请求对讲失败，错误码： r
+    return;
+}
+// 请求对讲成功。
+```
 - 通过异常获取
 
     返回类型非int的接口，可通过`ECSdk.ECResponseErrorException`异常来获取到错误码,示例如下：
-    ```java
-    try {
-        myInfo = sdk.register();
-        
-    } catch (final ECSdk.ECResponseErrorException e) {
-        e.printStackTrace();
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                binding.logInfo.append("登录失败，错误码：" + DisplayFilter.translate(e.getErrorCode()) + "\n");
-            }
-        });
-    } catch (InterruptedException e) {
-        e.printStackTrace();
-    } catch (ExecutionException e) {
-        e.printStackTrace();
-    } finally {
-    }
-    ```
+```java
+try {
+    myInfo = sdk.register();
+    
+} catch (final ECSdk.ECResponseErrorException e) {
+    e.printStackTrace();
+    runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+            binding.logInfo.append("登录失败，错误码：" + DisplayFilter.translate(e.getErrorCode()) + "\n");
+        }
+    });
+} catch (InterruptedException e) {
+    e.printStackTrace();
+} catch (ExecutionException e) {
+    e.printStackTrace();
+} finally {
+}
+```
 
 ## 登录与注销
 
@@ -130,35 +62,35 @@
 
 可通过init21函数创建一个ECSDK实例。
 ```java
-    /**
-     * 获取SDK实例。全局应该只有一个该实例。<p>该接口需要在主线程调用
-     *
-     * @param context      app context
-     * @param bus          event bus实例，可通过EventBus接收一些服务器发送的事件，SDK内部的状态等。
-     * @param address      服务器地址
-     * @param port         服务器端口
-     * @param epid         企业ID
-     * @param user         用户名
-     * @param puid         设备ID
-     * @param pwd          密码
-     * @param version      版本号码   一般填APP自己的版本号。此版本号可在应急平台上查看
-     * @param fixAddress   是否透过网闸登录服务器
-     * @param channelCount 通道数量.
-     * @return sdk实例
-     */
-    public synchronized static ECSdk init21(Context context, Bus bus, String address, int port, String epid, String user, String puid, String pwd, String version, boolean fixAddress, int channelCount) {
-        ...
-    }
+/**
+ * 获取SDK实例。全局应该只有一个该实例。<p>该接口需要在主线程调用
+ *
+ * @param context      app context
+ * @param bus          event bus实例，可通过EventBus接收一些服务器发送的事件，SDK内部的状态等。
+ * @param address      服务器地址
+ * @param port         服务器端口
+ * @param epid         企业ID
+ * @param user         用户名
+ * @param puid         设备ID
+ * @param pwd          密码
+ * @param version      版本号码   一般填APP自己的版本号。此版本号可在应急平台上查看
+ * @param fixAddress   是否透过网闸登录服务器
+ * @param channelCount 通道数量.
+ * @return sdk实例
+ */
+public synchronized static ECSdk init21(Context context, Bus bus, String address, int port, String epid, String user, String puid, String pwd, String version, boolean fixAddress, int channelCount) {
+    ...
+}
 ```
 ### 登录
 调用`sdk.register()`进行登录。
 ```java
-    /**
-     * 登录平台
-     *
-     * @return 登录用户的信息。
-     */
-    public MyInfo register() throws ECResponseErrorException, ExecutionException, InterruptedException 
+/**
+ * 登录平台
+ *
+ * @return 登录用户的信息。
+ */
+public MyInfo register() throws ECResponseErrorException, ExecutionException, InterruptedException 
 ```
 若登录成功则返回MyInfo类型的数据（即当前登录用户的信息，具体参见[用户](#用户)），从而可获取到用户对应的ID与部门ID，若不成功，则抛出异常信息。
 成功登录后，一般需要查询用户列表，进而进行一系列其他操作。
@@ -166,52 +98,52 @@
 通过下面的方法来查询部门和用户：
 - 查询部门
 ```java
-    /**
-     * 获取部门列表
-     * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
-     * @return 部门数组
-     */
-    public EC.Department_Info[] queryDepartments() {
-        ...
-    }
-```  
+/**
+ * 获取部门列表
+ * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
+ * @return 部门数组
+ */
+public EC.Department_Info[] queryDepartments() {
+    ...
+}
+```
 - 查询（本/所有）部门的用户
 
     系统通过当前登录用户的部门ID，使用`sdk.queryDepartmentUsers(myInfo.departmentIdx) `来获取本部门下的所有用户信息【**注**：`sdk.queryDepartmentUsers(0)`可获取所有部门下的用户】，并且依照这些用户信息的不同，来进行不同的显示。
 ```java
-    /**
-     * 查询部门下的用户。
-     *
-     * @param department 部门索引，0表示查询所有部门下的用户
-     * @return
-     * @throws ExecutionException
-     * @throws ECResponseErrorException
-     */
-    public EC.User_Info[] queryDepartmentUsers(final String department) throws ECResponseErrorException {
-        ...
-    }
+/**
+ * 查询部门下的用户。
+ *
+ * @param department 部门索引，0表示查询所有部门下的用户
+ * @return
+ * @throws ExecutionException
+ * @throws ECResponseErrorException
+ */
+public EC.User_Info[] queryDepartmentUsers(final String department) throws ECResponseErrorException {
+    ...
+}
 ```
 ### 注销
 ```java
-    /**
-     * 注销
-     */
-    public void unRegister() 
+/**
+ * 注销
+ */
+public void unRegister() 
 ```
 
 ### 反初始化​
 ```java
-    /**
-     * 释放SDK实例。当该函数调后后，SDK对象（即本函数参数）不再有效，不应再使用，如果必要，再使用init21 初始化新的实例。
-     *
-     * @param sdk
-     */
-    public synchronized static void release(ECSdk sdk) 
+/**
+ * 释放SDK实例。当该函数调后后，SDK对象（即本函数参数）不再有效，不应再使用，如果必要，再使用init21 初始化新的实例。
+ *
+ * @param sdk
+ */
+public synchronized static void release(ECSdk sdk) 
 ```
 
 
 ## 获取其他用户或者监控点的位置信息
-    
+
 - 订阅用户的GPS信息
 
 ​    依据获取到的用户信息，订阅用户（除本用户外）的GPS，这样就可以收到这些用户的GPS的推送了
@@ -239,16 +171,16 @@
 - 订阅成功后，服务器会推送订阅用户或者订阅监控点的GPS信息，如下所示：
 
 ```java
-    if (event.mID.equals(TSEvent.E_GS_GPSDataUpdate)) {
-        double lon = Float.parseFloat(event.mDesc.getAttribute("Longitude"));
-        double lat = Float.parseFloat(event.mDesc.getAttribute("Latitude"));
-        Log.d(TAG, String.format("摄像头:%s的经纬度：%.04f,%.04f", event.mSrc.mSrcID, lon, lat));
-    } else if (event.mID.equals(TSEvent.E_EC_GPSDataUpdate)) {
-        int user_index = Integer.parseInt(event.mDesc.getAttribute("User_Index"));
-        double lat = Float.parseFloat(event.mDesc.getAttribute("Latitude"));
-        double lon = Float.parseFloat(event.mDesc.getAttribute("Longitude"));
-        Log.d(TAG, String.format("用户:%d的经纬度：%.04f,%.04f", user_index, lon, lat));
-    }
+if (event.mID.equals(TSEvent.E_GS_GPSDataUpdate)) {
+    double lon = Float.parseFloat(event.mDesc.getAttribute("Longitude"));
+    double lat = Float.parseFloat(event.mDesc.getAttribute("Latitude"));
+    Log.d(TAG, String.format("摄像头:%s的经纬度：%.04f,%.04f", event.mSrc.mSrcID, lon, lat));
+} else if (event.mID.equals(TSEvent.E_EC_GPSDataUpdate)) {
+    int user_index = Integer.parseInt(event.mDesc.getAttribute("User_Index"));
+    double lat = Float.parseFloat(event.mDesc.getAttribute("Latitude"));
+    double lon = Float.parseFloat(event.mDesc.getAttribute("Longitude"));
+    Log.d(TAG, String.format("用户:%d的经纬度：%.04f,%.04f", user_index, lon, lat));
+}
 ```
 
  ##  用户与部门
@@ -268,7 +200,7 @@
         public String szPhone;          // 用户手机号码
         public int nChannel;            // 用户所拥有的摄像头数量(通道数)
     }
-     ```
+    ```
      另外对当前登录用户的定义：
 
 ```java
@@ -295,478 +227,33 @@
   public EC.User_Info[] queryDepartmentUsers(final int department){
   }
   ```
-
-
-
- * ### 部门
+### 部门
 
      部门的定义
 
   ```java
-    public static class Department_Info {
-        public String szID;         //部门的唯一ID
-        public String szName;       //部门名
-        public String szParentID;   //所属父部门的ID
-    }
+public static class Department_Info {
+    public String szID;         //部门的唯一ID
+    public String szName;       //部门名
+    public String szParentID;   //所属父部门的ID
+}
   ```
-
-获取
-部门列表
+获取部门列表
 
   ```java
-      /**
-       * 获取部门列表
-       * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
-       *
-       * @return 部门的数组
-       */
-      public EC.Department_Info[] queryDepartments(){
-      }
-  ```
-
-## 群组与集群
-
-### 群组
-
-群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起 [集群](#集群)对讲。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
-对群组的操作有以下几种：
-#### 查询
-可通过ECSdk.queryGroups来查询用户所在的所有群组，返回一个群组的数组。群组对象的定义如下：
-```java
-    public static class Group_Info {
-        public String szID;     // 表示群组的唯一ID
-        public String szName;   // 群组名称
-        public String szCreatorID;  // 创建人ID
-    }
-```
-#### 创建
-可通过ECSdk.createGroup来创建一个群组.创建成功后，返回群组ID。
-
-```java
-    /**
-     * 创建分组。
-     * <p> 一个分组表示若干用户的群体，类似QQ的讨论组。可对其发起集群对讲、进行群组聊天等功能。
-     *
-     * @param name
-     * @return 分组的ID
-     * @throws ECResponseErrorException
-     */
-    public String createGroup(final String name) 
-```
-
-#### 添加用户
-可通过ECSdk.addUserToGroup来给群组添加用户。
-```java
-    /**
-     * 添加用户到分组
-     *
-     * @param groupId 分组ID
-     * @param userIds 用户ID数组
-     * @return
-     */
-    public int addUserToGroup(final String groupId, final String[] userIds)
-```
-添加某个用户后，相关用户会收到GroupUserAdd事件。事件里含有用户索引和群组索引。
-```
 /**
- * 用户加入了群组。
- */
-public class GroupUserAdd {
-    public final String  user_index;    // 用户的 ID
-    public final String  group_index;   // 群组的 ID
-    public final EC.Group_Info gi;      // 群组对象
-}
-
-```
-#### 删除用户
-可通过ECSdk.removeUserFromGroup来从群组删除用户。
-```
-/**
-     * 从分组里删除某些用户
-     *
-     * @param groupId 群组索引
-     * @param userIdx 用户索引数组
-     * @return
-     */
-    public int removeUserFromGroup(final String groupId, final String[] userIdx) 
-```
-
-删除用户后，相关用户会收到GroupUserRemoved事件。事件里面含有用户索引和群组索引。
-```java
-/**
- * 表示用户被移出群组了。
- */
-public class GroupUserRemoved {
-    public final String group_index;    // 群组的 ID
-    public final String user_index;     // 用户的 ID
-//  ...
-}
-```
-#### 删除
-可通过ECSdk.removeGroup来删除一个群组。删除群组后，相关用户会受到GroupRemoved事件。事件里面包含群组索引。
-```java
-/**
- 
- * 表示一个群组被删除。
- */
-public class GroupRemoved {
-    public final String group_index;    // 群组的 ID 
-}
-```
-### 集群
-集群(或者称之为会议)相当于一个临时的语音聊天室，对于某个用户,最多只能有一个集群在进行。
-集群是跟群组绑定的，一个群组内的成员可以发起一个集群对讲，组内成员可以选择参与到这个集群中。
-对集群的操作有如下几种：
-#### 主动开启集群
-可通过ECSdk.startMeeting来启动集群。参数为一个群组索引，表示启动该组的集群会议。
-
-下面一段代码表示创建一个群组，添加一些用户，并启动集群的过程:
-
-```java
-// 1 创建群组.
-final String groupIdx = sdk.createGroup(name);
-// 2 邀请所选用户加入群组.
-String[] idxs = new String[userIdxs.size()];
-for (int i = 0; i < idxs.length; i++) {
-    idxs[i] = userIdxs.get(i);
-}
-int r = sdk.addUserToGroup(groupIdx, idxs);
-if (r == 0) {
-    // 3 开启集群.
-    r = sdk.startMeeting(groupIdx);
-}
-```
-#### 被动加入集群
-当某个用户主动开启集群后，系统会向组内其他成员发起集群邀请信息.SDK底层会收到这个邀请信息,接下来可执行下面两种相关动作:
-
-- 直接加入集群并抛出**MeetingStart**通知上层,注意这时如果已经在集群了,会断开当前集群,加入新集群.
-- 抛出**MeetingPreStart**事件通知上层,由用户决定是否加入集群
-
-默认情况下,SDK会执行第一种动作.可通过接口**ECSdk.setMeetingStartIntercepted**来设置是否执行第二种动作(拦截模式).
-当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,后即可决定是否加入集群.示例代码如下:
-```java
-/**
- * 当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,即可决定是否加入集群
+ * 获取部门列表
+ * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
  *
- * @param mps
+ * @return 部门的数组
  */
-@Subscribe
-public void onMeetingPreStart(MeetingPreStart mps) {
-    final String group_index = mps.groupIndex;
-    final String sMeetingRoomOperatorUserIndex = mps.userIndex;
-
-    // 下面的代码是直接启动集群了.
-    // 而且如果有老的集群,先关掉老的集群.
-
-    final ECSdk sdk = MainActivity21.sdk;
-    binding.logInfo.append("拦截模式下,集群对讲启动了.尝试加入集群. " + group_index + "\n");
-    final ProgressDialog show = ProgressDialog.show(getActivity(), "集群对讲", "集群对讲，正在加入中...", false);
-    AsyncTask.execute(new Runnable() {
-        @Override
-        public void run() {
-            try {
-                // 可能已经有老的集群在启动中，先终止。
-                sdk.stopMeeting();
-                final int r = sdk.startMeeting(group_index);
-                if (r == 0) {
-                    TheApp.teamTalkingGroupIdx = group_index;
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            binding.logInfo.append("集群" + group_index + "启动." + "\n");
-                        }
-                    });
-                } else {
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            binding.logInfo.append("加入集群：" + group_index + "未成功：" + DisplayFilter.translate(r) + "\n");
-                        }
-                    });
-                }
-            } finally {
-                show.dismiss();
-            }
-        }
-    });
+public EC.Department_Info[] queryDepartments(){
 }
-```
-当不启动拦截模式时,SDK会自动加入集群,并向上层抛出**MeetingStart**事件.
-注意,这两个事件只会二选一,不会同时存在.
-两个事件的定义分别如下:
-
-MeetingPreStart:
-```java
-/*
- * 集群启动拦截事件.在拦截模式下,上层可以收到该事件,从而决定是否加入集群.
- */
-public class MeetingPreStart {
-
-    public final String groupIndex, userIndex;
-}
-```
-MeetingStart:
-```java
-/**
-  * 表示群组的集群对讲开始
- */
-public class MeetingStart {
-    /**
-     * 群组索引
-     */
-    public final String group_index;
-    /**
-     * 0表示集群对讲开始；否则表示加入集群对讲失败的错误码。
-     */
-    public final int errorCode;
-}
-```
-
-当用户加入集群后，其他相关用户会收到用户加入集群的事件，从而可更新集群信息：
-```java
-/**
- * 表示一个用户加入了集群
- */
-
-public class MeetingUserAdded {
-    public final String group_index;    // 群组 ID
-    public final String user_index;     // 用户 ID
-    // ...
-}
-```
-#### 查询参与集群的用户
-可用过ECSdk.queryMeetingUsers查询参与集群的用户
-```java
-    /**
-     * 查询当前会议室内的成员
-     *
-     * @param group_index   群组 ID
-     * @return
-     * @throws ECResponseErrorException
-     */
-    public EC.Meeting_User_Info[] queryMeetingUsers(final String group_index) 
-```
-该接口返回一个数组，数组元素定义如下：
-```java
-public static class Meeting_User_Info {
-    public String szUserID; // 用户 ID
-    public int nReadFlag;   // 是否可听话（已弃用）
-    public int nWriteFlag;  // 是否可说话（已弃用）
-    public int nModeratorFlag; 
-}
-```
-#### 退出集群
-如果正在集群内，那调用ECSdk.stopMeeting()，可以离开集群(注意,集群依然在进行,只是调用者退出了)。
-```java
- /**
-     * 离开集群会议
-     */
-    public void stopMeeting()
-```
-当某个人离开集群后，集群内其他人员会收到用户退出集群的事件，据此更新集群人员列表：
-```java
-/**
-* 表示用户退出集群了。
- */
-public class MeetingUserRemoved {
-    public final String  group_index;//群组ID
-    public final String user_index;//用户ID
-}
-
-```
-#### 集群终止
-当所有用户退出集群，或者群组被删除时，相关人员会收到集群终止的事件。
-```java
-
-public class MeetingStoped {
-    public final String group_index;
-    // ...
-}
-
-```
-
-## 对讲
-一个对讲的过程,称之为一个会话.会话ID表示唯一的一个对讲过程.
-```java
- /**
-    /**
-     * 这里抽象出一个类，表示用户的额外信息。SDK里面并不提供这些信息，这只是上层应用做的抽象。
-     */
-    public static class UserInfoEx {
-        // 下面变量某个为true，表示当前用户正在主叫或被叫
-        public boolean asCaller, asCallee;
-        /**
-         * 会话ID.一个对讲会话对应着一个dialog_idx.如果正在对讲则为非空,并且上面两个值其中一个为true
-         */
-        public String dialog_idx = "";
-    }
-```
-
-### 主叫发起对讲
-
-通过requestTalk函数来发起对讲.
-
-```java
-    /**
-     * 请求对讲
-     *
-     * @param nUserIndex   对方的索引
-     * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
-     * @return 0表示成功, 否则为错误码
-     */
-    public int requestTalk(final String nUserIndex, final String[] nDialogIndex)
-```
-
-发起对讲成功后,被叫用户会收到对讲申请,具体见下一小节.
-
-###  被叫接收到对讲申请
-
-被动接收到对讲申请时,会收到TalkRequest事件.
-
-```java
-@Subscribe
-public void onReceivedTalkInvite(final TalkRequest call) 
-```
-
-TalkRequest类的成员变量有：
-
-```java
-    public boolean bCaller;    //是否是主叫
-    public String dialog_index;
-    public boolean videoCall;
-
-    public String peerIndex;   //主叫用户的索引
-    public String IP;   //分发服务的IP
-    public int Port;    //分发服务的Port
-    public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
-    public String Token1;    //客户端用来获取流的令牌  自己用
-    public String Token2;   //对方用   
-```
-还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
-#### 接听
-```java
-/**
-     * 表示接通对讲
-     * @param callback  接通结果回调.
-     */
-public void yes(final Call.TalkEstablishedCallback callback) 
-```
-其参数TalkEstablishedCallback定义如下:
-
-```java
-public interface TalkEstablishedCallback {
-  /**
-         * 对讲过程建立或者出错.
-         * @param error     0表示对讲过程建立成功,否则表示错误码
-         */
-  void onTalkEstablished(int error);
-}
-```
-#### 拒绝(挂断)
-```java
-public void no()
-```
-接受到对讲申请的处理，一般如下
-
-- 从用户列表中查找主叫用户,并在页面上提醒显示
-
-```java
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-final String name = ui == null ? call.peerIndex + "":ui.szName;
-String text = "收到了" + name + "的对话请求。\n";
-```
-- 接听或者挂断对讲会话
-
-  ```java
-  //接收对讲请求
-  call.yes(new Call.TalkEstablishedCallback() {
-    //实现接口里的方法
-    @Override
-    public void onTalkEstablished(final int error) {
-      binding.logInfo.post(new Runnable() {
-        @Override
-        public void run() {
-          // 在页面上显示当前对讲的状态
-          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
-          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
-        }
-      });
-    }
-  });
-  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
-  ```
-
-  ```java
-  call.no();  //直接拒绝对讲
-  ```
-
-当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
-
-### 对讲建立和结束
-
-- 当被叫接通后,语音通道建立.这时候SDK会收到TalkBegin事件.该事件内含对讲双方的信息和回话 ID.其定义如下:
-```java
-public class TalkBegin {
-    public final String  dialogIdx;
-    public final String  caller;
-    public final String  callee;
-}
-```
-根据此事件,可以更新对讲双方的对讲状态.示例代码如下:
-```java
-    @Subscribe
-    public void onTalkBegin(TalkBegin tb) {
-        if (tb.dialogIdx.equals(mDialogIndex[0])) {     // 表示收到的事件,属于当前会话的.
-            binding.logInfo.append("对讲已开始\n");
-        }
-        String dialogIdx = tb.dialogIdx;
-        String caller = tb.caller;
-        String callee = tb.callee;
-
-        // 从用户列表中找到用户, 更新其对讲状态       被叫
-        MainActivity21.UserInfoEx uie = mUserInfoEx.get(callee);
-        if (uie == null) uie = new MainActivity21.UserInfoEx();
-        uie.asCallee = true;
-        uie.asCaller = false;
-        uie.dialog_idx = dialogIdx;
-        mUserInfoEx.put(callee, uie);
-
-        // 从用户列表中找到用户, 更新其对讲状态       主叫
-        uie = mUserInfoEx.get(caller);
-        if (uie == null) uie = new MainActivity21.UserInfoEx();
-        uie.asCallee = false;
-        uie.asCaller = true;
-        uie.dialog_idx = dialogIdx;
-        mUserInfoEx.put(caller, uie);
-
-        binding.recycler.getAdapter().notifyDataSetChanged();
-    }
-```
-- 挂断对讲 调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
-
-  ```java
-  /**
-     * 挂断对讲
-    */
-  public synchronized void stopTalk() 
-  ```
-- 当一方挂断对讲后,对讲结束,另一方会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
-
-### 获取所有活动的对讲信息
-    服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
-
-  ```java
-    public static class Talk_Info {
-        public String szDialogID;   //对讲的唯一索引
-        public String szCallerID;   //主叫用户的索引
-        public String szCalleeID;   //被叫用户的索引
-        public int nTime;
-    }
   ```
 ## 媒体推送过程
 
-媒体推送过程指的是推送端(即运行本SDK的设备)的实时音视频流通过服务器,推送给客户端(播放端)的过程.我们也称媒体推送为媒体会话，媒体推送遵循这样一个过程：
+媒体推送过程指的是推送端(即运行本SDK的设备)的实时音视频流通过服务器,推送给客户端(播放端)的过程.媒体推送的应用场景包括`视频监控`(使用监控客户端播放设备的视频),`视频对讲`和`视频会议`.<p>
+我们也称媒体推送为媒体会话，媒体推送遵循这样一个过程：
 
 >  发起 --> 启动或暂停 --> 终止
 
@@ -800,7 +287,7 @@ public class TalkBegin {
   // 用户信息里面里面有个上传状态,可根据该状态来判断某个用户是否正在上传视频.
   final int r = sdk.uploadVideo(0, "主动上传");
   ```
-​值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会收到`StartVideoReq`。（就像是被动推送模式一样）
+值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会收到`StartVideoReq`。（就像是被动推送模式一样）
 
   在推送请求成功后，客户端可调用取消推送来结束推送状态：
 
@@ -833,7 +320,7 @@ public class TalkBegin {
         };
         bindService(camera, conn, 0);
 
-  ```
+```
 ### 暂停
 关闭摄像头预览可停止媒体推送
 比如在`CameraActivity`里面如下代码:
@@ -946,102 +433,496 @@ public boolean onTouch(View v, MotionEvent event) {
   return true;
 }
 ```
-## 请求播放用户视频
+## 群组与集群
+### 群组
 
-DEMO里面A用户播放B的视频的时候,是这样一个过程:
-```
-协商 --> 播放
-```
-### 协商
-协商就是A向B请求视频的过程,即A用户请求B的视频,B收到提示,B可以选择同意与拒绝并给A应答.
-
-#### 1. A请求B的视频
-
+群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起 [集群](#集群)对讲。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
+对群组的操作有以下几种：
+#### 查询
+可通过ECSdk.queryGroups来查询用户所在的所有群组，返回一个群组的数组。群组对象的定义如下：
 ```java
-    private void reqiestVideo(final EC.User_Info info) {
-        final ProgressDialog show = ProgressDialog.show(this, getString(R.string.app_name), "请稍候");
-        AsyncTask.execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    final int r = sdk.requestVideo(info.nIndex, 0, mPreviewVideoDialogIndex);
-                    if (r != 0) {
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                binding.logInfo.append("请求观看视频失败，错误码：" + r + "\n");
-                            }
-                        });
-                        return;
-                    }
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            binding.logInfo.append("观看视频请求已发出，等待对方接受\n");
-                        }
-                    });
-                } finally {
-                    show.dismiss();
-                }
-            }
-        });
-    }
+public static class Group_Info {
+    public String szID;     // 表示群组的唯一ID
+    public String szName;   // 群组名称
+    public String szCreatorID;  // 创建人ID
+}
 ```
-#### 2. B收到A的请求,并作出应答:
+#### 创建
+可通过ECSdk.createGroup来创建一个群组.创建成功后，返回群组ID。
 
-```java
-    /**
-     * 收到他人请求观看视频的请求.
-     * @param req
-     */
-    @Subscribe
-    public void onVideoRequested(VideoRequested req){
-        binding.logInfo.append("收到了" + req.user_index + "的观看视频请求[ "+req.dialog_index+"]。\n");
-        // 启动一个新的ACTIVITY,有同意和拒绝两个按钮.分别对应视频接听和视频挂断
-        StartVideoActivity.startActivity(getActivity(), req.user_index, req.dialog_index);
-    }
-```
-
-```java
-    // 视频接听
-    sdk.answerUserVideo(req.dialogIdx, 0);
-    // 视频挂断
-    sdk.answerUserVideo(req.dialogIdx, 1);
-```
-
-
-#### 3. A收到B的应答:
-
-当B拒绝A观看视频,这是A做出相关提示即可,并不进行视频播放.
-```java
-    @Subscribe
-    public void onVideoRequestRejected(VideoRequestRejected rejected){
-        binding.logInfo.append("用户拒绝您观看视频请求["+rejected.dialog_index+"]." + rejected.code + "\n");
-    }
-```
-
-当B同意A观看视频
 ```java
 /**
- * 表示请求观看别人视频的时候,对方同意了.
- * @param accepted
+ * 创建分组。
+ * <p> 一个分组表示若干用户的群体，类似QQ的讨论组。可对其发起集群对讲、进行群组聊天等功能。
+ *
+ * @param name
+ * @return 分组的ID
+ * @throws ECResponseErrorException
+ */
+public String createGroup(final String name) 
+```
+
+#### 添加用户
+可通过ECSdk.addUserToGroup来给群组添加用户。
+```java
+/**
+ * 添加用户到分组
+ *
+ * @param groupId 分组ID
+ * @param userIds 用户ID数组
+ * @return
+ */
+public int addUserToGroup(final String groupId, final String[] userIds)
+```
+添加某个用户后，相关用户会收到GroupUserAdd事件。事件里含有用户索引和群组索引。
+```java
+/**
+ * 用户加入了群组。
+ */
+public class GroupUserAdd {
+    public final String  user_index;    // 用户的 ID
+    public final String  group_index;   // 群组的 ID
+    public final EC.Group_Info gi;      // 群组对象
+}
+
+```
+#### 删除用户
+可通过ECSdk.removeUserFromGroup来从群组删除用户。
+```
+/**
+     * 从分组里删除某些用户
+     *
+     * @param groupId 群组索引
+     * @param userIdx 用户索引数组
+     * @return
+     */
+    public int removeUserFromGroup(final String groupId, final String[] userIdx) 
+```
+
+删除用户后，相关用户会收到GroupUserRemoved事件。事件里面含有用户索引和群组索引。
+```java
+/**
+ * 表示用户被移出群组了。
+ */
+public class GroupUserRemoved {
+    public final String group_index;    // 群组的 ID
+    public final String user_index;     // 用户的 ID
+//  ...
+}
+```
+#### 删除
+可通过ECSdk.removeGroup来删除一个群组。删除群组后，相关用户会受到GroupRemoved事件。事件里面包含群组索引。
+```java
+/**
+ 
+ * 表示一个群组被删除。
+ */
+public class GroupRemoved {
+    public final String group_index;    // 群组的 ID 
+}
+```
+### 集群
+集群(或者称之为会议)相当于一个临时的语音聊天室，对于某个用户,最多只能有一个集群在进行。
+集群是跟群组绑定的，一个群组内的成员可以发起一个集群对讲，组内成员可以选择参与到这个集群中。
+对集群的操作有如下几种：
+#### 主动开启集群
+可通过ECSdk.startMeeting来启动集群。参数为一个群组索引，表示启动该组的集群会议。
+
+下面一段代码表示创建一个群组，添加一些用户，并启动集群的过程:
+
+```java
+// 1 创建群组.
+final String groupIdx = sdk.createGroup(name);
+// 2 邀请所选用户加入群组.
+String[] idxs = new String[userIdxs.size()];
+for (int i = 0; i < idxs.length; i++) {
+    idxs[i] = userIdxs.get(i);
+}
+int r = sdk.addUserToGroup(groupIdx, idxs);
+if (r == 0) {
+    // 3 开启集群.
+    r = sdk.startMeeting(groupIdx);
+}
+```
+#### 被动加入集群
+当某个用户主动开启集群后，系统会向组内其他成员发起集群邀请信息.SDK底层会收到这个邀请信息,接下来可执行下面两种相关动作:
+
+- 直接加入集群并抛出**MeetingStart**通知上层,注意这时如果已经在集群了,会断开当前集群,加入新集群.
+- 抛出**MeetingPreStart**事件通知上层,由用户决定是否加入集群
+
+默认情况下,SDK会执行第一种动作.可通过接口**ECSdk.setMeetingStartIntercepted**来设置是否执行第二种动作(拦截模式).
+当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,后即可决定是否加入集群.示例代码如下:
+```java
+/**
+ * 当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,即可决定是否加入集群
+ *
+ * @param mps
  */
 @Subscribe
-public void onVideoRequestAccepted(VideoRequestAccepted accepted){
-    MainActivity21 main = (MainActivity21) getActivity();
-    binding.logInfo.append("用户["+main.mRequestVideoUser.szName+"]同意您观看视频请求["+accepted.dialog_index+"]." + "\n");   
+public void onMeetingPreStart(MeetingPreStart mps) {
+    final String group_index = mps.groupIndex;
+    final String sMeetingRoomOperatorUserIndex = mps.userIndex;
+    // 下面的代码是直接启动集群了.
+    // ...
+    // 可能已经有老的集群在启动中，先终止。
+    sdk.stopMeeting();
+    final int r = sdk.startMeeting(group_index);
+    // ...
+}
+```
+当不启动拦截模式时,SDK会自动加入集群,并向上层抛出**MeetingStart**事件.
+注意,这两个事件只会二选一,不会同时存在.
+两个事件的定义分别如下:
+
+MeetingPreStart:
+```java
+/*
+ * 集群启动拦截事件.在拦截模式下,上层可以收到该事件,从而决定是否加入集群.
+ */
+public class MeetingPreStart {
+
+    public final String groupIndex, userIndex;
+}
+```
+MeetingStart:
+```java
+/**
+  * 表示群组的集群对讲开始
+ */
+public class MeetingStart {
+    /**
+     * 群组索引
+     */
+    public final String group_index;
+    /**
+     * 0表示集群对讲开始；否则表示加入集群对讲失败的错误码。
+     */
+    public final int errorCode;
 }
 ```
 
-​        **值得注意的是**,这个协商的过程,只是在应用层面进行的,服务器端并不进行实际鉴权,所以协商的过程上不是必需的,也就是说A直接播放B的视频,也可以播放.用户可以根据自己的需求,加上协商,或者不加协商.
-### 播放
-收到B的同意的应答后,A可以启动一个PlayFragment进行实际的播放了.PlayFragment专门处理视频播放业务.
+当用户加入集群后，其他相关用户会收到用户加入集群的事件，从而可更新集群信息：
 ```java
-PlayFragment playFragment = PlayFragment.newInstance(getActivity(), main.mRequestVideoUser.szUserID, 0, accepted.ip, accepted.port, accepted.token);
-getActivity().getSupportFragmentManager().beginTransaction().add(android.R.id.content, playFragment).addToBackStack(null).commit();
+/**
+ * 表示一个用户加入了集群
+ */
+
+public class MeetingUserAdded {
+    public final String group_index;    // 群组 ID
+    public final String user_index;     // 用户 ID
+    // ...
+}
 ```
-PlayFragment支持一系列设置参数.播放某个用户的视频,需要传入该用户的userID(作为播放的PUID),视频通道索引(一般为0,一个安卓的设备仅支持一个通道).
+#### 查询参与集群的用户
+可用过ECSdk.queryMeetingUsers查询参与集群的用户
+```java
+/**
+ * 查询当前会议室内的成员
+ *
+ * @param group_index   群组 ID
+ * @return
+ * @throws ECResponseErrorException
+ */
+public EC.Meeting_User_Info[] queryMeetingUsers(final String group_index) 
+```
+该接口返回一个数组，数组元素定义如下：
+```java
+public static class Meeting_User_Info {
+    public String szUserID; // 用户 ID
+    public int nReadFlag;   // 是否可听话（已弃用）
+    public int nWriteFlag;  // 是否可说话（已弃用）
+    public int nModeratorFlag; 
+}
+```
+#### 退出集群
+如果正在集群内，那调用ECSdk.stopMeeting()，可以离开集群(注意,集群依然在进行,只是调用者退出了)。
+```java
+ /**
+ * 离开集群会议
+ */
+public void stopMeeting()
+```
+当某个人离开集群后，集群内其他人员会收到用户退出集群的事件，据此更新集群人员列表：
+```java
+/**
+* 表示用户退出集群了。
+ */
+public class MeetingUserRemoved {
+    public final String  group_index;//群组ID
+    public final String user_index;//用户ID
+}
+
+```
+#### 集群终止
+当所有用户退出集群，或者群组被删除时，相关人员会收到集群终止的事件。
+```java
+
+public class MeetingStoped {
+    public final String group_index;
+    // ...
+}
+
+```
+#### 视频会议(集群通话+视频)
+在开启集群时,同时播放其他人的视频,可以实现`视频会议`的功能.<p>播放他人的视频,可以通过 启动PlayFragment完成,参考见`播放视频`章节<p>
+## 对讲
+一个对讲的过程,称之为一个会话.会话ID表示唯一的一个对讲过程.
+```java
+ /**
+/**
+ * 这里抽象出一个类，表示用户的额外信息。SDK里面并不提供这些信息，这只是上层应用做的抽象。
+ */
+public static class UserInfoEx {
+    // 下面变量某个为true，表示当前用户正在主叫或被叫
+    public boolean asCaller, asCallee;
+    /**
+     * 会话ID.一个对讲会话对应着一个dialog_idx.如果正在对讲则为非空,并且上面两个值其中一个为true
+     */
+    public String dialog_idx = "";
+}
+```
+
+### 主叫发起对讲
+
+通过requestTalk函数来发起对讲.
+
+```java
+/**
+ * 请求对讲
+ *
+ * @param nUserIndex   对方的索引
+ * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
+ * @return 0表示成功, 否则为错误码
+ */
+public int requestTalk(final String nUserIndex, final String[] nDialogIndex)
+```
+
+发起对讲成功后,被叫用户会收到对讲申请,具体见下一小节.
+
+### 被叫接收到对讲申请
+
+被动接收到对讲申请时,会收到TalkRequest事件.
+
+```java
+@Subscribe
+public void onReceivedTalkInvite(final TalkRequest call) 
+```
+
+TalkRequest类的成员变量有：
+
+```java
+public boolean bCaller;    //是否是主叫
+public String dialog_index;
+public boolean videoCall;   // 是否为视频对讲
+
+public String peerIndex;   //主叫用户的索引
+public String IP;   //分发服务的IP
+public int Port;    //分发服务的Port
+public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
+public String Token1;    //客户端用来获取流的令牌  自己用
+public String Token2;   //对方用   
+```
+还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
+#### 接听
+```java
+/**
+     * 表示接通对讲
+     * @param callback  接通结果回调.
+     */
+public void yes(final Call.TalkEstablishedCallback callback) 
+```
+其参数TalkEstablishedCallback定义如下:
+
+```java
+public interface TalkEstablishedCallback {
+  /**
+         * 对讲过程建立或者出错.
+         * @param error     0表示对讲过程建立成功,否则表示错误码
+         */
+  void onTalkEstablished(int error);
+}
+```
+#### 拒绝(挂断)
+```java
+public void no()
+```
+接受到对讲申请的处理，一般如下
+
+- 从用户列表中查找主叫用户,并在页面上提醒显示
+
+```java
+EC.User_Info ui = TheApp.Users.get(call.peerIndex);
+EC.User_Info ui = TheApp.Users.get(call.peerIndex);
+final String name = ui == null ? call.peerIndex + "":ui.szName;
+String text = "收到了" + name + "的对话请求。\n";
+```
+- 接听或者挂断对讲会话
+
+  ```java
+  //接收对讲请求
+  call.yes(new Call.TalkEstablishedCallback() {
+    //实现接口里的方法
+    @Override
+    public void onTalkEstablished(final int error) {
+      binding.logInfo.post(new Runnable() {
+        @Override
+        public void run() {
+          // 在页面上显示当前对讲的状态
+          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
+          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
+        }
+      });
+    }
+  });
+  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
+  ```
+
+  ```java
+  call.no();  //直接拒绝对讲
+  ```
+
+当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
+
+### 对讲建立和结束
+
+- 当被叫接通后,语音通道建立.这时候SDK会收到TalkBegin事件.该事件内含对讲双方的信息和回话 ID.其定义如下:
+```java
+public class TalkBegin {
+    public final String  dialogIdx;
+    public final String  caller;
+    public final String  callee;
+}
+```
+根据此事件,可以更新对讲双方的对讲状态.示例代码如下:
+```java
+@Subscribe
+public void onTalkBegin(TalkBegin tb) {
+    if (tb.dialogIdx.equals(mDialogIndex[0])) {     // 表示收到的事件,属于当前会话的.
+        binding.logInfo.append("对讲已开始\n");
+    }
+    String dialogIdx = tb.dialogIdx;
+    String caller = tb.caller;
+    String callee = tb.callee;
+
+    // 从用户列表中找到用户, 更新其对讲状态       被叫
+    MainActivity21.UserInfoEx uie = mUserInfoEx.get(callee);
+    if (uie == null) uie = new MainActivity21.UserInfoEx();
+    uie.asCallee = true;
+    uie.asCaller = false;
+    uie.dialog_idx = dialogIdx;
+    mUserInfoEx.put(callee, uie);
+
+    // 从用户列表中找到用户, 更新其对讲状态       主叫
+    uie = mUserInfoEx.get(caller);
+    if (uie == null) uie = new MainActivity21.UserInfoEx();
+    uie.asCallee = false;
+    uie.asCaller = true;
+    uie.dialog_idx = dialogIdx;
+    mUserInfoEx.put(caller, uie);
+
+    binding.recycler.getAdapter().notifyDataSetChanged();
+}
+```
+- 挂断对讲 调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
+
+  ```java
+  /**
+     * 挂断对讲
+    */
+  public synchronized void stopTalk() 
+  ```
+- 当一方挂断对讲后,对讲结束,另一方会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
+
+### 获取所有活动的对讲信息
+服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
+
+  ```java
+public static class Talk_Info {
+    public String szDialogID;   //对讲的唯一索引
+    public String szCallerID;   //主叫用户的索引
+    public String szCalleeID;   //被叫用户的索引
+    public int nTime;
+}
+  ```
+## 视频对讲
+视频对讲功能与对讲功能类似,`视频对讲`=`对讲`+`视频`.
+### 主叫请求视频对讲
+demo 里面主叫请求视频对讲的代码如下:
+```java
+mDialogID = sdk.requestVideoTalkUntilAccepted(userId);
+if (!TextUtils.isEmpty(mDialogID)) {
+    // 对方已经接听
+    // 打开播放视频界面。
+    // 注意UI操作放到主线程进行。
+    // ...
+    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
+    getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
+    // ...
+} else {
+    // 被叫未接听。
+}
+```
+### 被叫收到主叫请求
+视频对讲的被叫,同(语音)对讲的被叫处理逻辑一样,被动接收到视频对讲申请时,也会收到`TalkRequest`,根据其`videoCall`字段来判断是对讲还是视频对讲.
+如果是视频对讲,接听时,需要打开自己的摄像头,同时请求对方的视频.
+demo 里面通过启动 `CameraActivity` 来实现上述功能. 处理逻辑如下:
+```java
+@Subscribe
+public void onReceivedTalkInvite(final TalkRequest call) {
+    // ...一些提示 
+    if (call.videoCall){    // 视频通话，要打开视频通话界面处理。因为要播放对方的视频。。
+        // 这里视频对讲的逻辑完全交给 CameraActivity 来处理. 这里启动 CameraActivity,传入相关参数即可.
+        Intent intent = new Intent(getContext(), CameraActivity.class);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_ID, call.dialog_index);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_IP, call.IP);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_PORT, call.Port);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_TOKEN, call.Token1);
+        startActivity(intent);
+    }else{  // 普通语音通话，在这里就可以处理。
+    }
+}
+```
+在 CameraActivity 里面,用户做出接听和拒绝的判断, 逻辑如下:
+```java
+new AlertDialog.Builder(this).setMessage("收到了用户的视频通话").setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        //接受对讲
+        acceptUserCall();
+    }
+}).setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        // 挂断对讲。
+        // ...
+        sdk.stopTalk();
+        sdk.rejectUserCall(mDialogID, 1);
+        // ...
+    }
+}).show();
+```
+在接受对讲时,同时开始播放对方的视频,方法跟主叫一样, 也是打开一个 `PlayFragment` 来完成
+```java
+PlayFragment fragment = (PlayFragment) getSupportFragmentManager().findFragmentById(R.id.video_player_holder);
+if (fragment == null) {
+    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
+    getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
+}
+```
+### 挂断视频对讲
+挂断视频对讲同挂断语音对讲一样,通过调用`stopTalk`来完成
+```java
+if (!TextUtils.isEmpty(mDialogID)) {
+    // 表示这个界面正在视频对讲。这里挂断视频对讲。
+    sdk.stopTalk();
+}
+```
+## 播放视频
+### 播放
+可以启动一个`PlayFragment`播放视频.`PlayFragment`专门处理视频播放业务,该`Fragment`支持一系列设置参数.播放某个用户的视频时,传入该用户的userID,视频通道号(一般为0,表示第一个通道.通道设置见[初始化](#初始化)时的通道号).
+
 另外还包括如下的播放参数,可通过Bundle传给PlayFragment.
+
 ```java
 
     /**
@@ -1072,15 +953,14 @@ PlayFragment支持一系列设置参数.播放某个用户的视频,需要传入
     public static final String KEY_BOOLEAN_PUSH_BLANK_BUFFERS_ON_STOP = "push-blank-buffers-on-stop";
 
 ```
-这些参数以"KEY_TYPE_XXX"形式存在,TYPE为INT表示为int型的参数,STR表示为字符串型参数,BOOLEAN表示未布尔型参数.比如如果只需要播放视频,不播放音频时候,可以这样设置:
+这些参数以"KEY_TYPE_XXX"形式存在,TYPE为INT表示int型的参数,STR表示字符串型参数,BOOLEAN表示布尔型参数.比如如果只需要播放视频,不播放音频时候,可以这样设置:
 ```java
         PlayFragment fragment = new PlayFragment();
         Bundle args = new Bundle();
         args.putInt(StreamParam.KEY_INT_AUDIO_ENABLE, enableAudio ? 1:0);    
         fragment.setArguments(args);
 ```
-### 推送
-A启动播放后,B会收到视频推送的指令,这时便可启动视频推送，具体参见[视频推送的过程](#视频推送的过程)。
+
 
 
 ##  文件上传
@@ -1574,7 +1454,7 @@ public void setAudioRecorder(AbsAudioRecorder recorder)
         sdk.writeGPSData(118.01242, 31.0324, 0.0, 0.0, 0.0);
 ```
 ## IM消息体格式
-   
+
    应急指挥系统应该支持的消息类型如下：
 
 - 1、文本消息体 （TextMessageBody）；
