@@ -4,7 +4,11 @@
 
   - **用户**   即系统内的成员，事先由管理员分配。用户拥有唯一的ID，具体定义参见[用户](#用户)。
 
-  - **部门**   即用户所属组织，每个用户必所属一个部门，部门之下还允许有子部门，部门也是由管理员分配得来的。具体定义参见[部门](#部门)。
+  - **用户账号或者登录 ID** 指登录时,输入的账号
+
+  - **用户 ID** 指服务器端用户唯一的 ID.这个 ID 在登录成功后会返回给客户端. `用户 ID` 可能跟`登录 ID` 一样(单服务器部署情况下),也可能不一样(多服务器部署情况下).
+
+  - **部门**   即用户所属组织，每个用户必所属一个部门，部门之下可能有子部门，部门也是由管理员分配得来的。具体定义参见[部门](#部门)。
 
   - **群组**   相当于一个讨论组，用户可创建、删除一个群组，并且给群组添加、删除成员。具体参见[群组](#群组)。
 
@@ -14,14 +18,12 @@
 
     开发过程中若遇到问题可参考[常见问题](#常见问题)文档，或联系我们。
 
-
-
 **目录**
 
 <!-- TOC -->autoauto- [接口返回值定义规范](#接口返回值定义规范)auto- [登录与注销](#登录与注销)auto    - [初始化](#初始化)auto    - [登录](#登录)auto    - [注销](#注销)auto    - [反初始化​](#反初始化​)auto- [获取其他用户或者监控点的位置信息](#获取其他用户或者监控点的位置信息)auto    - [部门](#部门)auto- [媒体推送过程](#媒体推送过程)auto    - [发起](#发起)auto        - [被动推送](#被动推送)auto        - [主动推送](#主动推送)auto    - [启动](#启动)autoauto<!-- /TOC -->
 
 ## 接口返回值定义规范
-因为ECSdk主要向平台端进行远程交互，所以接口可能会执行不成功。成功与否，可通过错误码（[返回码说明](#返回码说明)。）来进行判断。获取错误码主要有两种途径：
+因为ECSdk主要向平台端进行远程交互，所以接口可能会执行不成功。成功与否，可通过错误码（[返回码说明](#返回码说明)）来进行判断。获取错误码主要有两种途径：
 - 通过返回值获取
   
     返回类型为int的接口，可通过返回值来判断，返回0表示成功，其它为错误,示例如下：
@@ -95,34 +97,6 @@ public MyInfo register() throws ECResponseErrorException, ExecutionException, In
 若登录成功则返回MyInfo类型的数据（即当前登录用户的信息，具体参见[用户](#用户)），从而可获取到用户对应的ID与部门ID，若不成功，则抛出异常信息。
 成功登录后，一般需要查询用户列表，进而进行一系列其他操作。
 
-通过下面的方法来查询部门和用户：
-- 查询部门
-```java
-/**
- * 获取部门列表
- * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
- * @return 部门数组
- */
-public EC.Department_Info[] queryDepartments() {
-    ...
-}
-```
-- 查询（本/所有）部门的用户
-
-    系统通过当前登录用户的部门ID，使用`sdk.queryDepartmentUsers(myInfo.departmentIdx) `来获取本部门下的所有用户信息【**注**：`sdk.queryDepartmentUsers(0)`可获取所有部门下的用户】，并且依照这些用户信息的不同，来进行不同的显示。
-```java
-/**
- * 查询部门下的用户。
- *
- * @param department 部门索引，0表示查询所有部门下的用户
- * @return
- * @throws ExecutionException
- * @throws ECResponseErrorException
- */
-public EC.User_Info[] queryDepartmentUsers(final String department) throws ECResponseErrorException {
-    ...
-}
-```
 ### 注销
 ```java
 /**
@@ -216,20 +190,9 @@ if (event.mID.equals(TSEvent.E_GS_GPSDataUpdate)) {
   }
 ```
 
-查询用户:
-
-  ```java
-   /**
-       * 查询部门下的用户
-       * @param department 部门索引， 0表示查询所有部门下的用户
-       * @return 用户数组
-       */
-  public EC.User_Info[] queryDepartmentUsers(final int department){
-  }
-  ```
 ### 部门
 
-     部门的定义
+#### 部门的定义
 
   ```java
 public static class Department_Info {
@@ -238,206 +201,385 @@ public static class Department_Info {
     public String szParentID;   //所属父部门的ID
 }
   ```
-获取部门列表
+通过下面的方法来查询部门和用户：
 
-  ```java
+- 查询部门
+
+```java
 /**
  * 获取部门列表
  * <p> 每个用户属于一个行政部门，这里可获取到所有的部门。
- *
- * @return 部门的数组
+ * @return 部门数组
  */
-public EC.Department_Info[] queryDepartments(){
-}
-  ```
-## 媒体推送过程
-
-媒体推送过程指的是推送端(即运行本SDK的设备)的实时音视频流通过服务器,推送给客户端(播放端)的过程.媒体推送的应用场景包括`视频监控`(使用监控客户端播放设备的视频),`视频对讲`和`视频会议`.<p>
-我们也称媒体推送为媒体会话，媒体推送遵循这样一个过程：
-
->  发起 --> 启动或暂停 --> 终止
-
-需要注意的是，SDK保证了同一时刻只能存在一个推送会话，即一个会话终止后，才会有下一个会话发起。
-
-### 发起
-
-有两种模式发起一个推送会话，被动推送模式和主动推送模式。
-
-#### 被动推送 
-
-  在APP作为一个推送设备上线后，播放器可以向该设备发起播放视频请求。设备会收到这个请求，然后发起推送。这就属于被动推送。
-
-  当播放端发起请求时，APP会收到StartVideoReq事件。
-
-  ```java
-  @Subscribe
-  public void onVideoReq(ECSdk.StartVideoReq req) {        //收到视频推送请求。
-    // ...
-  }
-  ```
-  APP 可以灵活选择是否启动上传.  ​
-
-#### 主动推送 
-
-   APP可以向服务器请求上传，这属于主动推送
-  ```java
-  // 第一个参数表示通道号,对于SDK固定填0就可以
-  // 第二个参数表示上传原因.目前仅在服务器端做一个日志记录功能
-  // 上传成功后,服务器会在未来某个时机发起申请视频的请求.终端掉线重连时,服务器也会再继续申请.除非手动取消上传为止.
-  // 用户信息里面里面有个上传状态,可根据该状态来判断某个用户是否正在上传视频.
-  final int r = sdk.uploadVideo(0, "主动上传");
-  ```
-值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会收到`StartVideoReq`。（就像是被动推送模式一样）
-
-  在推送请求成功后，客户端可调用取消推送来结束推送状态：
-
-  ```java
-  inal int r = sdk.cancelUploadVideo(0);
-  ```
-### 启动
-收到推送请求时,启动摄像头服务`BackgroundCameraService`,并且打开摄像头画面,设备即可推送音视频流到服务器.
-可参考 `CameraActivity`相关代码:
-```java
-        // 启动摄像头服务；
-        Intent camera = new Intent(this, BackgroundCameraService.class);
-        camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 0);
-        startService(camera);
-        conn = new ServiceConnection() {
-            @Override
-            public void onServiceConnected(ComponentName name, IBinder service) {
-                binder = (BackgroundCameraService.CameraBinder) service;
-                showCameraOnThisActivity(); // 显示摄像头
-            }
-
-            @Override
-            public void onServiceDisconnected(ComponentName name) {
-                if (!isFinishing()) {
-                    // 摄像头服务绑定失败,可能摄像头出错了?
-                    Toast.makeText(CameraActivity.this, "摄像头错误", Toast.LENGTH_SHORT).show();
-                    finish();
-                }
-            }
-        };
-        bindService(camera, conn, 0);
-
-```
-### 暂停
-关闭摄像头预览可停止媒体推送
-比如在`CameraActivity`里面如下代码:
-```java
-@Override
-public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
-    //关闭、释放Camera资源
-    if (binder != null) {
-        binder.cancelShowOnTexture(surface, 1);
-    }
-    return true;
-}
-```
-
-  **注意**
-  由于同一时刻只有一次推送会话，因此需要十分留意暂停状态。这个状态下，客户端看不到视频，也不会再发起新的会话；这样感觉就像进入一种假死状态。所以，如果不想推送视频了，尽量不要留在暂停状态，应该主动调用stopVideo结束会话。
-
-### 终止
-
-在没有任何客户端观看，或者取消推送，或者网络等原因导致推送异常等情况下，推送会自动终止。SDK层会释放相关资源；
-
-用户也可以主动停止推送，sdk里面有stopVideo的方法，调用后即可终止推送。
-
-在推送终止后,会收到VideoStreamError的事件.
-
-```java
-@Subscribe
-public void onVideoStreamDone(VideoStreamError error) {
-    binding.logInfo.append("视频停止上传");
-}
-```
-### 外部媒体源
-
- SDK支持由调用者自己塞入媒体数据，视频目前支持YUV(I420/YV12/NV21/NV12)和H.264，音频支持PCM（8k，单声道，16bit）
-推送发起时,可持续调用下面的接口发送媒体数据:
-```java
-    /**
-     * 塞入H264数据
-     * @param buffer        数据帧buffer
-     * @param offset        有效数据起始位
-     * @param length        帧长度
-     * @param keyFrame      是否为关键帧
-     * @param width         视频宽
-     * @param height        视频高
-     * @param timestampMillis   时间戳(毫秒)
-     * @throws InterruptedException
-     */
-    public void pumpH264VideoEX(byte[] buffer, int offset, int length, boolean keyFrame, int width, int height, long timestampMillis)
-```
-```java
-    /**
-     * 塞入YUV数据
-     *
-     * @param idx             通道索引
-     * @param data            yuv格式的数据帧
-     * @param width           yuv宽度
-     * @param height          yuv高度
-     * @param format          yuv格式.0:420,1:YV12,2:NV21,3:NV12
-     * @param timestampMillis
-     */
-    public synchronized void pumpYuvVideoEX(int idx, byte[] data, int width, int height, int format, long timestampMillis) {
-```
-```java
-    /**
-     * 塞入外部PCM数据
-     *
-     * @param buffer
-     * @param offset
-     * @param length
-     * @param timestampMillis 毫秒
-     */
-    public synchronized void pumpPCMAudioEX(byte[] buffer, int offset, int length, long timestampMillis) {
-```
-如果不调用，则推送会暂停。<p>
-在外部媒体源停止的时候,需要调用对应的pumpXXXEnd接口来告知SDK层释放相关资源.
-
-下面是一个推送外部媒体源的典型用例:
-```java
-try {
-	do {
-        // 推送外部视频源              
-		sdk.pumpH264VideoEX(f.buffer, f.offset, f.length, f.keyFrame, 480, 640, f.timeStamp);
-		//推送外部音频源
-        sdk.pumpPCMAudioEX(f.buffer, f.offset, f.length, f.timeStamp);
-      ...
-    } while (!quiting);
-}catch (Exception ex){
-  ex.printStackTrace();
-} finally {
-  	// 推送结束.
-    sdk.pumpAudioEnd();
-    sdk.pumpVideoEnd();
+public EC.Department_Info[] queryDepartments() {
     ...
 }
 ```
-### 声音控制
 
-  SDK内部处理了音频采集、编码等过程，用户可以控制是否推送音频。比如可在按住按键时才推送音频，松开按键暂停推送。很简单，发送一个Event即可实现：
+- 查询（本/所有）部门的用户
+
+  系统通过当前登录用户的部门ID，使用`sdk.queryDepartmentUsers(myInfo.departmentIdx) `来获取本部门下的所有用户信息【**注**：`sdk.queryDepartmentUsers("")`可获取所有部门下的用户】，并且依照这些用户信息的不同，来进行不同的显示。
 
 ```java
-@Override
-public boolean onTouch(View v, MotionEvent event) {
-  if (event.getAction() == MotionEvent.ACTION_DOWN) {
-    bus.post(new AudioAction(true));	// 表示启动音频推送
-    binding.pressToTalk.setText("正在说话");
-  } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-    bus.post(new AudioAction(false));	// 表示暂停音频推送
-    binding.pressToTalk.setText("按住说话");
-  }
-  return true;
+/**
+ * 查询部门下的用户。
+ *
+ * @param department 要查询的某个部门的ID，传空表示查询所有部门下的用户,即全部用户
+ * @return
+ * @throws ExecutionException
+ * @throws ECResponseErrorException
+ */
+public EC.User_Info[] queryDepartmentUsers(final String department) throws ECResponseErrorException {
+    ...
 }
 ```
+
+## 对讲
+
+对讲,指的是用户对用户之间发起的通话, 类似于手机拨号通话. 一个对讲包括拨号,接通,通话,挂断几个步骤,这些步骤统称为一个会话. 在 SDK 里面,使用回话 ID(`dialog_idx` )作为对讲会话, 一个 `dialog_idx`表示唯一的一个对讲会话.
+
+dialog_idx 的定义:
+
+```java
+/**
+* 会话ID.一个对讲会话对应着一个dialog_idx.
+*/
+public String dialog_idx = "";
+```
+
+对讲按照身份的不同,分为主叫和被叫两种类型.
+
+### 主叫发起对讲
+
+通过requestTalk函数来发起对讲.
+
+```java
+/**
+ * 请求对讲
+ *
+ * @param nUserIndex   对方的索引
+ * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
+ * @return 0表示成功, 否则为错误码
+ */
+public int requestTalk(final String nUserIndex, final String[] nDialogIndex)
+```
+
+发起对讲成功后,被叫用户会收到对讲申请,见下一小节.
+
+### 被叫接收到对讲申请
+
+被动接收到对讲申请时,会收到TalkRequest事件.
+
+```java
+@Subscribe
+public void onReceivedTalkInvite(final TalkRequest call) 
+```
+
+TalkRequest类的成员变量有：
+
+```java
+public boolean bCaller;    //是否是主叫
+public String dialog_index;	// 会话ID.
+public boolean videoCall;   // 是否为视频对讲
+
+public String peerIndex;   //主叫用户的索引
+public String IP;   //分发服务的IP
+public int Port;    //分发服务的Port
+public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
+public String Token1;    //客户端用来获取流的令牌  自己用
+public String Token2;   //对方用   
+```
+
+还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
+
+#### 接听
+
+```java
+/**
+     * 表示接通对讲
+     * @param callback  接通结果回调.
+     */
+public void yes(final Call.TalkEstablishedCallback callback) 
+```
+
+其参数TalkEstablishedCallback定义如下:
+
+```java
+public interface TalkEstablishedCallback {
+  /**
+         * 对讲过程建立或者出错.
+         * @param error     0表示对讲过程建立成功,否则表示错误码
+         */
+  void onTalkEstablished(int error);
+}
+```
+
+#### 拒绝(挂断)
+
+```java
+public void no()
+```
+
+接受到对讲申请后，一般如下处理:
+
+- 从用户列表中查找主叫用户,并在页面上提醒显示
+
+```java
+EC.User_Info ui = TheApp.Users.get(call.peerIndex);
+final String name = ui == null ? call.peerIndex + "":ui.szName;
+String text = "收到了" + name + "的对话请求。\n";
+```
+
+- 接听或者挂断对讲会话
+
+  ```java
+  //接收对讲请求
+  call.yes(new Call.TalkEstablishedCallback() {
+    //实现接口里的方法
+    @Override
+    public void onTalkEstablished(final int error) {
+      binding.logInfo.post(new Runnable() {
+        @Override
+        public void run() {
+          // 在页面上显示当前对讲的状态
+          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
+          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
+        }
+      });
+    }
+  });
+  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
+  ```
+
+  ```java
+  call.no();  //直接拒绝对讲
+  ```
+
+当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
+
+### 对讲建立和结束
+
+#### 对讲建立
+
+当被叫接通后,语音通道建立.这时候SDK会收到TalkBegin事件.该事件内含对讲双方的信息和回话 ID.其定义如下:
+
+```java
+public class TalkBegin {
+    public final String  dialogIdx;
+    public final String  caller;
+    public final String  callee;
+}
+```
+
+这个事件会同时发送到对讲主叫方和被叫方, 根据此事件,可以更新对讲双方的对讲状态.示例代码如下:
+
+```java
+@Subscribe
+public void onTalkBegin(TalkBegin tb) {
+    if (tb.dialogIdx.equals(mDialogIndex[0])) {     // 表示收到的事件,属于当前会话的.
+        binding.logInfo.append("对讲已开始\n");
+    }
+    String dialogIdx = tb.dialogIdx;
+    String caller = tb.caller;
+    String callee = tb.callee;
+
+    // 从用户列表中找到用户, 更新其对讲状态       被叫
+    MainActivity21.UserInfoEx uie = mUserInfoEx.get(callee);
+    if (uie == null) uie = new MainActivity21.UserInfoEx();
+    uie.asCallee = true;
+    uie.asCaller = false;
+    uie.dialog_idx = dialogIdx;
+    mUserInfoEx.put(callee, uie);
+
+    // 从用户列表中找到用户, 更新其对讲状态       主叫
+    uie = mUserInfoEx.get(caller);
+    if (uie == null) uie = new MainActivity21.UserInfoEx();
+    uie.asCallee = false;
+    uie.asCaller = true;
+    uie.dialog_idx = dialogIdx;
+    mUserInfoEx.put(caller, uie);
+
+    binding.recycler.getAdapter().notifyDataSetChanged();
+}
+```
+
+#### 挂断对讲
+
+调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
+
+```java
+/**
+   * 挂断对讲
+  */
+public synchronized void stopTalk() 
+```
+
+当一方挂断对讲后,对讲结束,另一方会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.请参考 demo 里面实现,不再赘述。
+
+## 视频对讲
+
+视频对讲也属于普通对讲. 其功能与对讲功能类似, 可以说:
+
+> 视频对讲=对讲+视频
+
+### 主叫请求视频对讲
+
+demo 里面主叫请求视频对讲的代码如下:
+
+```java
+mDialogID = sdk.requestVideoTalkUntilAccepted(userId);
+if (!TextUtils.isEmpty(mDialogID)) {
+    // 对方已经接听,打开播放视频界面,播放对方的视频。
+    // 注意UI操作放到主线程进行。
+    // ...
+    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
+    getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
+    // ...
+} else {
+    // 被叫未接听。
+}
+```
+
+播放视频的详细说明见[播放视频](#播放视频)
+
+### 被叫收到主叫请求
+
+视频对讲的被叫,同(语音)对讲的被叫处理逻辑一样,被动接收到视频对讲申请时,也会收到`TalkRequest`,根据其`videoCall`字段来判断是对讲还是视频对讲.
+如果是视频对讲,接听时,需要打开自己的摄像头,同时请求对方的视频.
+demo 里面通过启动 `CameraActivity` 来实现上述功能. 处理逻辑如下:
+
+```java
+@Subscribe
+public void onReceivedTalkInvite(final TalkRequest call) {
+    // ...一些提示 
+    if (call.videoCall){    // 视频通话，要打开视频通话界面处理。因为要播放对方的视频。。
+        // 这里视频对讲的逻辑完全交给 CameraActivity 来处理. 这里启动 CameraActivity,传入相关参数即可.
+        Intent intent = new Intent(getContext(), CameraActivity.class);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_ID, call.dialog_index);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_IP, call.IP);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_PORT, call.Port);
+        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_TOKEN, call.Token1);
+        startActivity(intent);
+    }else{  // 普通语音通话，在这里就可以处理。
+    }
+}
+```
+
+在 CameraActivity 里面,用户做出接听和拒绝的判断, 逻辑如下:
+
+```java
+new AlertDialog.Builder(this).setMessage("收到了用户的视频通话").setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        //接受对讲
+        acceptUserCall();
+    }
+}).setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        // 挂断对讲。
+        // ...
+        sdk.stopTalk();
+        sdk.rejectUserCall(mDialogID, 1);
+        // ...
+    }
+}).show();
+```
+
+在被叫同意视频对讲时,开始播放对方的视频,方法跟主叫一样, 也是打开一个 `PlayFragment` 来完成.见[播放视频](#播放视频)
+
+```java
+PlayFragment fragment = (PlayFragment) getSupportFragmentManager().findFragmentById(R.id.video_player_holder);
+if (fragment == null) {
+    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
+    getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
+}
+```
+
+### 挂断视频对讲
+
+挂断视频对讲同[挂断语音对讲](#挂断对讲)一样,通过调用`stopTalk`来完成
+
+```java
+if (!TextUtils.isEmpty(mDialogID)) {
+    // 表示这个界面正在视频对讲。这里挂断视频对讲。
+    sdk.stopTalk();
+}
+```
+
+### 获取所有活动的对讲信息
+
+服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
+
+  ```java
+public static class Talk_Info {
+    public String szDialogID;   //对讲的唯一索引
+    public String szCallerID;   //主叫用户的索引
+    public String szCalleeID;   //被叫用户的索引
+    public int nTime;
+}
+  ```
+
+有了这个接口, 可以在界面上面显示当前所有用户的对讲状态. 一般高权限用户可能需要这样的功能.
+
+## 播放视频
+
+可以启动一个`PlayFragment`播放视频.`PlayFragment`专门处理视频播放业务,包括视频请求,播放,关闭等等逻辑.每个 Fragment 播放一个视频源,如果要播放多路视频,那创建多路 PlayFragment 即可.
+
+此`Fragment`支持一系列视频播放场景.通过不同的构造函数来实现不同场景.主要有:
+
+- 播放用户的视频
+
+  ```java
+  /**	
+  * 播放某个用户的视频.
+  *
+  * @param context       context
+  * @param userId      用户 ID
+  * @param channel     通道号.
+  * @param enableAudio 是否使能视频中的伴音.
+  * @return
+  */
+  public static PlayFragment playUserVideoWithChannelInstance(Context context, String userId, int channel, boolean enableAudio) 
+  ```
+
+  
+
+- 视频对讲时,播放用户的视频
+
+  ```java
+  /**
+  * 播放视频对讲时的视频。
+  * @param context
+  * @param dialogId		对讲的会话 ID
+  * @return
+  */
+  public static PlayFragment newVideoTalkInstance(Context context, String dialogId) {
+  ```
+
+  
+
+- 播放监控点的视频
+
+- 播放其他人主动推送过来的视频.
+
+  ```java
+  /**
+       * 播放推送来的某个用户或者某个设备的视频。PC端会推送某个用户或者某个监控点的视频过来，这时候就调用该接口进行播放
+       * @param context
+       * @param dialogId
+       * @return
+       */
+  public static PlayFragment newPushedInstance(Context context, String dialogId) {
+  ```
+
 ## 群组与集群
+
 ### 群组
 
-群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起 [集群](#集群)对讲。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念，当一个群组正在集群对讲时，称这个群组为活动的状态。
+群组相当于一个讨论组。创建了群组后，可以针对这个组统一收发消息、发起 [集群](#集群)对讲。
 对群组的操作有以下几种：
+
 #### 查询
 可通过ECSdk.queryGroups来查询用户所在的所有群组，返回一个群组的数组。群组对象的定义如下：
 ```java
@@ -488,7 +630,7 @@ public class GroupUserAdd {
 ```
 #### 删除用户
 可通过ECSdk.removeUserFromGroup来从群组删除用户。
-```
+```java
 /**
      * 从分组里删除某些用户
      *
@@ -496,7 +638,7 @@ public class GroupUserAdd {
      * @param userIdx 用户索引数组
      * @return
      */
-    public int removeUserFromGroup(final String groupId, final String[] userIdx) 
+public int removeUserFromGroup(final String groupId, final String[] userIdx) 
 ```
 
 删除用户后，相关用户会收到GroupUserRemoved事件。事件里面含有用户索引和群组索引。
@@ -523,10 +665,11 @@ public class GroupRemoved {
 ```
 ### 集群
 集群(或者称之为会议)相当于一个临时的语音聊天室，对于某个用户,最多只能有一个集群在进行。
-集群是跟群组绑定的，一个群组内的成员可以发起一个集群对讲，组内成员可以选择参与到这个集群中。
+集群是跟群组绑定的，一个群组内的成员可以发起一个集群对讲，组内其他成员可以选择参与到这个集群中。有时候我们也称集群对讲为会议，集群对讲与会议是一个概念。
 对集群的操作有如下几种：
+
 #### 主动开启集群
-可通过ECSdk.startMeeting来启动集群。参数为一个群组索引，表示启动该组的集群会议。
+可通过ECSdk.startMeeting来启动集群。参数为群组索引，表示启动该组的集群会议。
 
 下面一段代码表示创建一个群组，添加一些用户，并启动集群的过程:
 
@@ -555,7 +698,6 @@ if (r == 0) {
 ```java
 /**
  * 当启动拦截模式时,SDK底层会抛出**MeetingPreStart**事件,上层捕获到该事件,即可决定是否加入集群
- *
  * @param mps
  */
 @Subscribe
@@ -574,17 +716,8 @@ public void onMeetingPreStart(MeetingPreStart mps) {
 注意,这两个事件只会二选一,不会同时存在.
 两个事件的定义分别如下:
 
-MeetingPreStart:
-```java
-/*
- * 集群启动拦截事件.在拦截模式下,上层可以收到该事件,从而决定是否加入集群.
- */
-public class MeetingPreStart {
-
-    public final String groupIndex, userIndex;
-}
-```
 MeetingStart:
+
 ```java
 /**
   * 表示群组的集群对讲开始
@@ -601,12 +734,22 @@ public class MeetingStart {
 }
 ```
 
-当用户加入集群后，其他相关用户会收到用户加入集群的事件，从而可更新集群信息：
+MeetingPreStart:
+
+```java
+/*
+ * 集群启动拦截事件.在拦截模式下,上层可以收到该事件,从而决定是否加入集群.
+ */
+public class MeetingPreStart {
+
+    public final String groupIndex, userIndex;
+}
+```
+当用户加入集群后，其他相关用户会收到该用户加入集群的事件，从而可更新集群信息：
 ```java
 /**
  * 表示一个用户加入了集群
  */
-
 public class MeetingUserAdded {
     public final String group_index;    // 群组 ID
     public final String user_index;     // 用户 ID
@@ -629,13 +772,13 @@ public EC.Meeting_User_Info[] queryMeetingUsers(final String group_index)
 ```java
 public static class Meeting_User_Info {
     public String szUserID; // 用户 ID
-    public int nReadFlag;   // 是否可听话（已弃用）
-    public int nWriteFlag;  // 是否可说话（已弃用）
+    public int nReadFlag;   // 是否可听话
+    public int nWriteFlag;  // 是否可说话
     public int nModeratorFlag; 
 }
 ```
 #### 退出集群
-如果正在集群内，那调用ECSdk.stopMeeting()，可以离开集群(注意,集群依然在进行,只是调用者退出了)。
+如果正在集群内，那调用ECSdk.stopMeeting()，可以离开集群(注意,集群依然在进行,只是调用者退出了集群,其他用户没有退出)。
 ```java
  /**
  * 离开集群会议
@@ -661,310 +804,279 @@ public class MeetingStoped {
     public final String group_index;
     // ...
 }
-
 ```
 #### 视频会议(集群通话+视频)
-在开启集群时,同时播放其他人的视频,可以实现`视频会议`的功能.<p>播放他人的视频,可以通过 启动PlayFragment完成,参考见`播放视频`章节<p>
-## 对讲
-一个对讲的过程,称之为一个会话.会话ID表示唯一的一个对讲过程.
+在开启集群时,同时播放其他人的视频,可以实现`视频会议`的功能.
+
+播放他人的视频,可以通过 启动PlayFragment完成,可参考[播放视频](#播放视频)
+
+SDK demo里面有视频会议相关调用,可参考 GroupsActivity 的实现.
+
+## 对讲,集群的声音处理
+SDK 底层默认会对扬声器和 mic 进行操作,以实现采集/播放声音的功能.这个行为也可以被上层拦截,上层自己实现音频的采集和播放.
+### 音频采集
+上层实现**AbsAudioRecorder**接口,并通过`ECSdk.setAudioRecorder`接口设置给 sdk.
 ```java
- /**
-/**
- * 这里抽象出一个类，表示用户的额外信息。SDK里面并不提供这些信息，这只是上层应用做的抽象。
- */
-public static class UserInfoEx {
-    // 下面变量某个为true，表示当前用户正在主叫或被叫
-    public boolean asCaller, asCallee;
-    /**
-     * 会话ID.一个对讲会话对应着一个dialog_idx.如果正在对讲则为非空,并且上面两个值其中一个为true
-     */
-    public String dialog_idx = "";
+  public interface AbsAudioRecorder {
+      void start();
+      int read(short[] audioData, int offsetInShorts, int sizeInShorts);
+      void release();
+  }
+```
+### 音频播放
+上层实现**AbsAudioTrack**接口,并通过`ECSdk.setAudioRecorder`接口设置给 sdk.
+```java
+public interface AbsAudioTrack {
+    void start();
+    int write(short[] audioData, int offsetInShorts, int sizeInShorts);
+    void release();
 }
 ```
-
-### 主叫发起对讲
-
-通过requestTalk函数来发起对讲.
+设置自定义音频输入输出:
+```java
+//自定义音频输入
+sdk.setAudioRecorder(TheApp.absAudioRecorder);
+//自定义音频输出
+sdk.setAudioTrack(TheApp.absAudioTrack);
+```
+### 对讲/集群的音频输入输出使能控制
+音频采集/播放的过程中,可通过SDK接口来设置音频是否使能.这里包括音频输入使能和音频输出使能.当输入不使能时,SDK 不会接收来自服务器端的声音;当输出不使能时,SDK 不会发送本地声音到服务器.
 
 ```java
-/**
- * 请求对讲
- *
- * @param nUserIndex   对方的索引
- * @param nDialogIndex 如果成功，表示会话ID，接下来收到的会话通知都会带着这个ID。
- * @return 0表示成功, 否则为错误码
- */
-public int requestTalk(final String nUserIndex, final String[] nDialogIndex)
+// 查询音频输入输出的使能状态
+public boolean isInputAudioEnable() 	// 输入是否使能
+public boolean isOutputAudioEnable()	// 输出是否使能
+  
+// 设置音频输入输出的使能状态
+public void enableInputAudio(boolean enable) 	// 设置输入是否使能
+public void enableOutputAudio(boolean enable)	// 设置输出是否使能
 ```
 
-发起对讲成功后,被叫用户会收到对讲申请,具体见下一小节.
+音频输入输出使能控制,可参考**AudioControlFragment**类的实现,该类演示了如何通过 CheckBox 来展示和控制音频输入输出的使能状态.
 
-### 被叫接收到对讲申请
+注: 这里说的输入输出使能控制,应用的对象仅限于对讲和集群,而对于视频上传过程中附带的音频(视频的伴音)则不起作用.对于伴音的音频使能与否,可参考[播放视频](#播放视频)里面的**enableAudio**字段
 
-被动接收到对讲申请时,会收到TalkRequest事件.
+## 视频推送过程
 
-```java
-@Subscribe
-public void onReceivedTalkInvite(final TalkRequest call) 
-```
+视频推送过程指的是推送端(即运行本SDK的设备)的实时视音频流通过服务器,推送给客户端(播放端)的过程.媒体推送的应用场景包括**视频监控**(使用监控客户端播放设备的视频),**视频对讲**里面视频播放部分和**视频会议**里面视频播放部分.
+视频推送遵循这样一个过程：
 
-TalkRequest类的成员变量有：
+>  发起 --> 启动或暂停 --> 终止
 
-```java
-public boolean bCaller;    //是否是主叫
-public String dialog_index;
-public boolean videoCall;   // 是否为视频对讲
+SDK保证了同一时刻只能存在一个推送会话，即一个会话终止后，才会有下一个会话发起。
 
-public String peerIndex;   //主叫用户的索引
-public String IP;   //分发服务的IP
-public int Port;    //分发服务的Port
-public int UDPPort; //如果用UDP协议连接时使用的端口。如果没有该属性，则说明UDP和TCP的端口号相同。
-public String Token1;    //客户端用来获取流的令牌  自己用
-public String Token2;   //对方用   
-```
-还定义了yes和no方法分别处理接收对讲和拒绝对讲两种情况.
-#### 接听
-```java
-/**
-     * 表示接通对讲
-     * @param callback  接通结果回调.
-     */
-public void yes(final Call.TalkEstablishedCallback callback) 
-```
-其参数TalkEstablishedCallback定义如下:
+### 发起
 
-```java
-public interface TalkEstablishedCallback {
-  /**
-         * 对讲过程建立或者出错.
-         * @param error     0表示对讲过程建立成功,否则表示错误码
-         */
-  void onTalkEstablished(int error);
-}
-```
-#### 拒绝(挂断)
-```java
-public void no()
-```
-接受到对讲申请的处理，一般如下
+有两种模式发起一个推送会话，被动推送模式和主动推送模式。一般情况下的应用都是被动推送模式.
+#### 被动推送 
 
-- 从用户列表中查找主叫用户,并在页面上提醒显示
+  在APP作为一个推送设备上线后，播放器可以向该设备发起播放视频请求。设备会收到这个请求，然后启动摄像头发起推送。这就属于被动推送。
 
-```java
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-EC.User_Info ui = TheApp.Users.get(call.peerIndex);
-final String name = ui == null ? call.peerIndex + "":ui.szName;
-String text = "收到了" + name + "的对话请求。\n";
-```
-- 接听或者挂断对讲会话
+  当播放端请求时，APP会收到StartVideoReq事件。
 
   ```java
-  //接收对讲请求
-  call.yes(new Call.TalkEstablishedCallback() {
-    //实现接口里的方法
-    @Override
-    public void onTalkEstablished(final int error) {
-      binding.logInfo.post(new Runnable() {
-        @Override
-        public void run() {
-          // 在页面上显示当前对讲的状态
-          binding.logInfo.append("响应" + name + "的通话请求，结果：" + error);
-          binding.logInfo.append(error == 0 ? "成功" : DisplayFilter.translate(error));
-        }
-      });
-    }
-  });
-  mDialogIndex[0] = call.dialog_index; //记录当前对话索引
-  ```
-
-  ```java
-  call.no();  //直接拒绝对讲
-  ```
-
-当接听对讲会话时,对讲建立;当挂断对讲会话时,对讲结束.
-
-### 对讲建立和结束
-
-- 当被叫接通后,语音通道建立.这时候SDK会收到TalkBegin事件.该事件内含对讲双方的信息和回话 ID.其定义如下:
-```java
-public class TalkBegin {
-    public final String  dialogIdx;
-    public final String  caller;
-    public final String  callee;
-}
-```
-根据此事件,可以更新对讲双方的对讲状态.示例代码如下:
-```java
-@Subscribe
-public void onTalkBegin(TalkBegin tb) {
-    if (tb.dialogIdx.equals(mDialogIndex[0])) {     // 表示收到的事件,属于当前会话的.
-        binding.logInfo.append("对讲已开始\n");
-    }
-    String dialogIdx = tb.dialogIdx;
-    String caller = tb.caller;
-    String callee = tb.callee;
-
-    // 从用户列表中找到用户, 更新其对讲状态       被叫
-    MainActivity21.UserInfoEx uie = mUserInfoEx.get(callee);
-    if (uie == null) uie = new MainActivity21.UserInfoEx();
-    uie.asCallee = true;
-    uie.asCaller = false;
-    uie.dialog_idx = dialogIdx;
-    mUserInfoEx.put(callee, uie);
-
-    // 从用户列表中找到用户, 更新其对讲状态       主叫
-    uie = mUserInfoEx.get(caller);
-    if (uie == null) uie = new MainActivity21.UserInfoEx();
-    uie.asCallee = false;
-    uie.asCaller = true;
-    uie.dialog_idx = dialogIdx;
-    mUserInfoEx.put(caller, uie);
-
-    binding.recycler.getAdapter().notifyDataSetChanged();
-}
-```
-- 挂断对讲 调用stopTalk函数即可挂断对讲.挂断后,对讲结束.
-
-  ```java
-  /**
-     * 挂断对讲
-    */
-  public synchronized void stopTalk() 
-  ```
-- 当一方挂断对讲后,对讲结束,另一方会收到onTalkRemoved事件,在这里也要更新对讲双方的对讲状态.不再赘述。
-
-### 获取所有活动的对讲信息
-服务器会保存当前所有正在对讲的会话信息。可通过`ECSdk.queryActiveTalks()`来查询，返回一个对讲信息的数组。对讲信息对象的定义如下：
-
-  ```java
-public static class Talk_Info {
-    public String szDialogID;   //对讲的唯一索引
-    public String szCallerID;   //主叫用户的索引
-    public String szCalleeID;   //被叫用户的索引
-    public int nTime;
-}
-  ```
-## 视频对讲
-视频对讲功能与对讲功能类似,`视频对讲`=`对讲`+`视频`.
-### 主叫请求视频对讲
-demo 里面主叫请求视频对讲的代码如下:
-```java
-mDialogID = sdk.requestVideoTalkUntilAccepted(userId);
-if (!TextUtils.isEmpty(mDialogID)) {
-    // 对方已经接听
-    // 打开播放视频界面。
-    // 注意UI操作放到主线程进行。
+  @Subscribe
+  public void onVideoReq(ECSdk.StartVideoReq req) {        //收到视频推送请求。
     // ...
-    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
-    getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
-    // ...
-} else {
-    // 被叫未接听。
+  }
+  ```
+
+  APP 可以灵活选择是否启动上传. 参考[启动](#启动)章节
+
+#### 主动推送 
+
+   APP可以向服务器请求上传，这属于主动推送
+
+  ```java
+  // 第一个参数表示通道号.
+  // 第二个参数表示上传原因.目前仅在服务器端做一个日志记录功能
+  // 上传成功后,服务器会在未来某个时机发起申请视频的请求.终端断开服务器再重连上时,服务器也会再继续申请.除非手动取消上传为止.
+  // 用户信息里面里面有个上传状态,可根据该状态来判断某个用户是否正在上传视频.
+  final int r = sdk.uploadVideo(0, "主动上传");
+  ```
+值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会收到`StartVideoReq`。（就像是被动推送模式一样）
+
+  在推送请求成功后，客户端可调用取消推送来结束推送状态：
+
+  ```java
+  inal int r = sdk.cancelUploadVideo(0);
+  ```
+
+### 启动
+
+收到推送请求时,启动摄像头服务`BackgroundCameraService`,并且打开摄像头画面,设备即可推送音视频流到服务器.
+可参考 `CameraActivity`相关代码:
+
+```java
+        // 启动摄像头服务；
+        Intent camera = new Intent(this, BackgroundCameraService.class);
+        camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 0);
+        startService(camera);
+        conn = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName name, IBinder service) {
+                binder = (BackgroundCameraService.CameraBinder) service;
+                showCameraOnThisActivity(); // 显示摄像头
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName name) {
+                if (!isFinishing()) {
+                    // 摄像头服务绑定失败,可能摄像头出错了?
+                    Toast.makeText(CameraActivity.this, "摄像头错误", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+            }
+        };
+        bindService(camera, conn, 0);
+```
+### 视频参数
+#### 摄像头采集参数
+在摄像头预览时,可以获取到摄像头的**Parameters**对象, 进而指定一系列摄像头参数, 比如视频分辨率,摄像头的定焦模式等等. 这些参数将会应用到上传的视频的参数中.
+```java
+	// 通过params设置一些摄像头的内置参数
+	params.setPreviewSize(640, 480);    // 设置分辨率
+```
+#### 编码参数
+除去摄像头采集参数外,视频上传还支持一些编码参数的设置. 比如编码算法,上传的帧率,码率等等参数.这些参数可以通过**SharedPreference**来设置给 PC 端.目前支持的参数参考如下表格:
+
+| KEY                              | 类型   | VALUE                                                        | 说明                                                         |
+| -------------------------------- | ------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| ST_0_AVTransMode                 | int    | 1 表示有线传输;<br />2 表示无限传输;<br />3 表示自适应无线传输 | 默认为 3,设置后下次登录后生效.<br />如果设置为 3,表示 SDK 会根据当前的网络情况自动调节码率.<br />不再以**{idx}_F_IV_BitRate**为准. 但是调节的最大码率不超过**{idx}_F_IV_BitRate** |
+| {idx}_preferred_video_codec_mime | String | "video/avc"表示 H264编码<br />"video/hevc"表示 H265编码      | idx表示通道号,一般为 0. 表示第一个摄像头<br />设置后,下次推送视频时生效. |
+| {idx}_F_IV_FrameRate             | String | 比如:"25"表示 25 帧.                                         | 设置后,下次推送视频时生效<br />实际编码帧率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置 |
+| {idx}_F_IV_BitRate               | String | 比如:"512"表示 512kbps.                                      | 设置后,下次推送视频时生效<br />实际编码码率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置. |
+
+### 暂停
+
+关闭摄像头预览可停止媒体推送
+比如`CameraActivity`关闭时,会暂停媒体推送:
+
+```java
+@Override
+public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+    //关闭、释放Camera资源
+    if (binder != null) {
+        binder.cancelShowOnTexture(surface, 1);
+    }
+    return true;
 }
 ```
-### 被叫收到主叫请求
-视频对讲的被叫,同(语音)对讲的被叫处理逻辑一样,被动接收到视频对讲申请时,也会收到`TalkRequest`,根据其`videoCall`字段来判断是对讲还是视频对讲.
-如果是视频对讲,接听时,需要打开自己的摄像头,同时请求对方的视频.
-demo 里面通过启动 `CameraActivity` 来实现上述功能. 处理逻辑如下:
+
+  **注意**
+  由于同一时刻只有一次推送会话，因此需要十分留意暂停状态。这个状态下，客户端看不到视频，也不会再发起新的会话；这样感觉就像进入一种假死状态。所以，如果不想推送视频了，尽量不要留在暂停状态，应该主动调用stopVideo结束会话。
+
+### 终止
+
+在没有任何客户端观看，或者在主动模式下取消推送，或者网络等原因导致推送异常等情况下，推送会自动终止。SDK层会释放相关资源；
+
+用户也可以主动停止推送，sdk里面有stopVideo的方法，调用后即可终止推送。
+
+在推送终止后,会收到VideoStreamError的事件.
+
 ```java
 @Subscribe
-public void onReceivedTalkInvite(final TalkRequest call) {
-    // ...一些提示 
-    if (call.videoCall){    // 视频通话，要打开视频通话界面处理。因为要播放对方的视频。。
-        // 这里视频对讲的逻辑完全交给 CameraActivity 来处理. 这里启动 CameraActivity,传入相关参数即可.
-        Intent intent = new Intent(getContext(), CameraActivity.class);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_ID, call.dialog_index);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_IP, call.IP);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_PORT, call.Port);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_TOKEN, call.Token1);
-        startActivity(intent);
-    }else{  // 普通语音通话，在这里就可以处理。
-    }
+public void onVideoStreamDone(VideoStreamError error) {
+    binding.logInfo.append("视频停止上传");
 }
 ```
-在 CameraActivity 里面,用户做出接听和拒绝的判断, 逻辑如下:
+
+### 外部媒体源
+
+ SDK支持由调用者自己塞入媒体数据，视频目前支持YUV(I420/YV12/NV21/NV12)和H.264，音频支持PCM（8k，单声道，16bit）
+推送发起时,可持续调用下面的接口发送媒体数据:
+
 ```java
-new AlertDialog.Builder(this).setMessage("收到了用户的视频通话").setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-    @Override
-    public void onClick(DialogInterface dialog, int which) {
-        //接受对讲
-        acceptUserCall();
-    }
-}).setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-    @Override
-    public void onClick(DialogInterface dialog, int which) {
-        // 挂断对讲。
-        // ...
-        sdk.stopTalk();
-        sdk.rejectUserCall(mDialogID, 1);
-        // ...
-    }
-}).show();
+    /**
+     * 塞入H264数据
+     * @param buffer        数据帧buffer
+     * @param offset        有效数据起始位
+     * @param length        帧长度
+     * @param keyFrame      是否为关键帧
+     * @param width         视频宽
+     * @param height        视频高
+     * @param timestampMillis   时间戳(毫秒)
+     * @throws InterruptedException
+     */
+    public void pumpH264VideoEX(byte[] buffer, int offset, int length, boolean keyFrame, int width, int height, long timestampMillis)
 ```
-在接受对讲时,同时开始播放对方的视频,方法跟主叫一样, 也是打开一个 `PlayFragment` 来完成
+
 ```java
-PlayFragment fragment = (PlayFragment) getSupportFragmentManager().findFragmentById(R.id.video_player_holder);
-if (fragment == null) {
-    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
-    getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
+    /**
+     * 塞入YUV数据
+     *
+     * @param idx             通道索引
+     * @param data            yuv格式的数据帧
+     * @param width           yuv宽度
+     * @param height          yuv高度
+     * @param format          yuv格式.0:420,1:YV12,2:NV21,3:NV12
+     * @param timestampMillis
+     */
+    public synchronized void pumpYuvVideoEX(int idx, byte[] data, int width, int height, int format, long timestampMillis) {
+```
+
+```java
+    /**
+     * 塞入外部PCM数据
+     *
+     * @param buffer
+     * @param offset
+     * @param length
+     * @param timestampMillis 毫秒
+     */
+    public synchronized void pumpPCMAudioEX(byte[] buffer, int offset, int length, long timestampMillis) {
+```
+
+如果不调用，则推送会暂停。<p>
+在外部媒体源停止的时候,需要调用对应的pumpXXXEnd接口来告知SDK层释放相关资源.
+
+下面是一个推送外部媒体源的典型用例:
+
+```java
+try {
+	do {
+        // 推送外部视频源              
+		sdk.pumpH264VideoEX(f.buffer, f.offset, f.length, f.keyFrame, 480, 640, f.timeStamp);
+		//推送外部音频源
+        sdk.pumpPCMAudioEX(f.buffer, f.offset, f.length, f.timeStamp);
+      ...
+    } while (!quiting);
+}catch (Exception ex){
+  ex.printStackTrace();
+} finally {
+  	// 推送结束.
+    sdk.pumpAudioEnd();
+    sdk.pumpVideoEnd();
+    ...
 }
 ```
-### 挂断视频对讲
-挂断视频对讲同挂断语音对讲一样,通过调用`stopTalk`来完成
-```java
-if (!TextUtils.isEmpty(mDialogID)) {
-    // 表示这个界面正在视频对讲。这里挂断视频对讲。
-    sdk.stopTalk();
-}
-```
-## 播放视频
-### 播放
-可以启动一个`PlayFragment`播放视频.`PlayFragment`专门处理视频播放业务,该`Fragment`支持一系列设置参数.播放某个用户的视频时,传入该用户的userID,视频通道号(一般为0,表示第一个通道.通道设置见[初始化](#初始化)时的通道号).
-
-另外还包括如下的播放参数,可通过Bundle传给PlayFragment.
-
-```java
-
-    /**
-     * 1表示使能播放音频，0表示不使能。
-     */
-    public static final String KEY_INT_AUDIO_ENABLE = "audio-enable";
-    /**
-     * 允许的延迟时间。网络情况不好时，将该值设大一些，播放效果会更流畅一些，但是会牺牲实时性。
-     */
-    public static final String KEY_INT_VIDEO_DELAY_US = "video-delay";
-    /**
-     * streamId 播放的视频流的id
-     */
-    public static final String KEY_INT_STREAM_ID = "stream-id";
-
-    /**
-     * 传输流的模式，TCP或者UDP
-     */
-    public static final String KEY_INT_TRANSPORT_MODE = "start-stream-transport-mode";
-
-    /**
-     * 是否禁止使用硬解码
-     */
-    public static final String KEY_BOOLEAN_FORBID_HW_ON_VIDEO = "forbid-hw-on-video";
-    /**
-     * 是否观看视频结束时清屏
-     */
-    public static final String KEY_BOOLEAN_PUSH_BLANK_BUFFERS_ON_STOP = "push-blank-buffers-on-stop";
-
-```
-这些参数以"KEY_TYPE_XXX"形式存在,TYPE为INT表示int型的参数,STR表示字符串型参数,BOOLEAN表示布尔型参数.比如如果只需要播放视频,不播放音频时候,可以这样设置:
-```java
-        PlayFragment fragment = new PlayFragment();
-        Bundle args = new Bundle();
-        args.putInt(StreamParam.KEY_INT_AUDIO_ENABLE, enableAudio ? 1:0);    
-        fragment.setArguments(args);
-```
-
-
-
 ##  文件上传
-文件上传的方法和属性封装在FileUploader类，里面的方法有void start(final UploadProgress progress)来启动上传，void stop()停止上传；int getProgress()获取当前上传的进度（百分比）。
+
+文件上传是指将本地录像,抓拍产生的媒体文件上传到服务器端.
+
+文件上传功能封装在FileUploader类，里面的方法有:
+
+- 启动上传
+
+```java 
+void start(final UploadProgress progress)
+```
+
+- 停止上传
+
+```java
+public void stop()
+```
+
+- 获取上传进度:
+
+```java
+/**
+     * 获取当前上传的进度（即百分之多少。）
+     * @return
+     */
+public int getProgress()
+```
 
 文件上传可同时上传多个文件，通过以下代码实现：
 ```java
@@ -984,28 +1096,8 @@ if (!TextUtils.isEmpty(mDialogID)) {
         void onError(FileUploader uploader, Exception e);  // 上传出错
     }
 ```
-你可以通过以下代码实现该接口。
-```java
-   @Override
-    public void onProgress(final FileUploader uploader, int percent) {
-        // 表示上传进度更改。
-        // 注意这里是子线程，post到主线程更新界面。
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                recyclerView.getAdapter().notifyItemChanged(paths.indexOf(uploader));
-                //这里的上传文件列表是使用recyclerView展示，实现更新列表单项
-            }
-        });
-    }
+多个文件上传示例:
 
-    @Override
-    public void onError(FileUploader uploader, Exception e) {   // 表示上传过程中出错。
-        Log.i(TAG, "文件：" + uploader.path + "上传出错..");
-        Log.w(TAG, e);
-
-    }
-```
 * 启动上传：
 ```java
   for (FileUploader uploader :
@@ -1013,7 +1105,7 @@ if (!TextUtils.isEmpty(mDialogID)) {
             uploader.start(this); //这里的this是指UploadProgress接口的对象
         }
 ```
-* 获取上传数据的百分比
+* 定时获取上传数据的百分比,并更新相关进度条
 ```java
     ProgressBar progress;
     progress = (ProgressBar) itemView.findViewById(R.id.progress);
@@ -1025,7 +1117,7 @@ if (!TextUtils.isEmpty(mDialogID)) {
                 }
 ```
 
- * 终止上传：
+ * 中途退出上传：
 ```java
   uploader.stop();
 ```
@@ -1251,9 +1343,9 @@ if (ui != null){
 ```
 
 
-## 视频
+## 本地视频预览
 
-视频功能一般步骤：
+本地视频预览功能一般步骤：
 
 ### 1. 启动摄像头服务
 
@@ -1275,12 +1367,12 @@ startActivity(intent);
 ```
   有关摄像头使用的界面在CameraActivity中，摄像头的一些操作都封装在BackgroundCameraService中，服务中定义了CameraBinder类中，你可以直接通过调用该类中一些方法来实现相应操作：
 ```java
-        /**
+/**
          * 在texture上面显示摄像头预览画面
          * @param texture   Texture对象
          * @param listener  提供摄像头参数更改的回调,在回调里面可以动态更改摄像头相关参数,比如预览的宽、高
          */
-        public void showOnTexture(SurfaceTexture texture, CameraThread.OnChangeParamListener listener)
+public void showOnTexture(SurfaceTexture texture, CameraThread.OnChangeParamListener listener)
 ```
 示例代码:
 
@@ -1353,99 +1445,6 @@ PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putBoo
 ```java
 stopService(new Intent(this, BackgroundCameraService.class));
 ```
-## 声音
-
-### 播放声音
-ECSDK收到远端发来的声音数据后，会在底层进行播放。同时，sdk也支持将声音回调出来，以便上层处理。
-
-通过注册一个FarendAudioProcess回调来得到声音数据：
-```java
-        sdk.setFarendAudioProcessor(new AudioIO.FarendAudioProcess() {
-            @Override
-            public boolean onAudio(short[] pcm, int length, long timestampNano) {
-                // 如果返回true,则底层会把这段声音丢弃;
-                // 如果返回false,则底层会继续处理这段声音,比如进行播放.
-
-                Log.i(TAG,String.format("收到了远端发来的声音,长度:" + length));
-                return false;
-            }
-        });
-```
-FarendAudioProcess回调接口的定义如下：
-```java
-    /**
-     * 收到远端音频时的回调.
-     * Created by Administrator on 2018/03/01.
-     */
-    public static interface FarendAudioProcess {
-        /**
-         * @param pcm
-         * @param length
-         * @param timestampNano nanoTime        SystemClock.elapsedRealtimeNanos
-         * @return true表示底层忽略该端音频,false表示底层处理音频.比如收到对讲声音时进行播放.
-         */
-        public boolean onAudio(short[] pcm, int length, long timestampNano) ;
-    }
-```
-
-### 采集声音
-ECSDK默认使用设备的MIC来采集声音.sdk默认在一个会话开始时,启动mic采集,在所有会话结束后,停止mic采集.可通过接口:
-```
-// ECSDK.java
-public void setReleaseAudioRecorderWhenOutputAudioDisabled(boolean release) 
-```
-传入参数`true`来设置在音频输出不使能的情况下,自动释放mic.
-这种情况下,在使能音频输出情况,即调用`sdk.enableOutputAudio(true)`(比如当PTT按键按下)时,SDK会启动mic进行采集,反之,即调用`sdk.enableOutputAudio(false)`时,SDK释放MIC.
-
-### 自定义音频输入输出接口
-用户可以在全局类中自定义实现静态的音频输入输出接口：
-```
-    //TheApp.java
-
-    //音频输入接口
-    static AbsAudioRecorder absAudioRecorder =  new AbsAudioRecorder() {
-        @Override
-        public void start() {
-
-        }
-
-        @Override
-        public int read(short[] audioData, int offsetInShorts, int sizeInShorts) {
-
-        }
-
-        @Override
-        public void release() {
-
-        }
-    };
-
-    //音频输出接口
-    static AbsAudioTrack absAudioTrack = new AbsAudioTrack() {
-        @Override
-        public void start() {
-
-        }
-
-        @Override
-        public int write(short[] audioData, int offsetInShorts, int sizeInShorts) {
-            
-        }
-
-        @Override
-        public void release() {
-           
-        }
-    };
-```
-之后可以通过 `sdk.setAudioRecorder(TheApp.absAudioRecorder)` 和 `sdk.setAudioTrack(TheApp.absAudioTrack)` 来使用自己的音频输入方法.
-```
-public void setAudioTrack(AbsAudioTrack track)
-
-public void setAudioRecorder(AbsAudioRecorder recorder)
-```
-如果用户没有自定义音频接口，则会使用SDK默认的音频输入输出方法。
-
 ## 发送GPS
 
 调用ECSdk里的void writeGPSData(double lng, double lat, double bearing, double speed, double alt)方法（参数：经度，纬度，方位，速度，高度）
@@ -1527,55 +1526,62 @@ public void setAudioRecorder(AbsAudioRecorder recorder)
 - 网络  登录服务器需要;
 ## 返回码说明
 
-| 返回码        | 错误码描述                                    | 说明                  |
-| :--------- | ---------------------------------------- | ------------------- |
-| 10000      | Operating is in progress                 | 应急系统内部出错，请联系网管！     |
-| 10001      | Unkown error                             | 通过索引查不到对应的对象        |
-| 10002      | Memory allocation error                  | 用户已经在线              |
-| 10003      | Unkown frame info                        | Unkown frame info   |
-| 10004      | Audio play failed                        | 用户不在线               |
-| 10005      | Audio decode failed                      | 用户没有权限访问            |
-| 10006      | Sem Error                                | 已经存在                |
-| 10007      | Thread error                             | 请求被拒绝               |
-| 10008      | Device not support                       | 终端类型不支持             |
-| 10009      | User not exists                          | 用户不存在               |
-| 10010      | No permission                            | 操作没权限               |
-| 10011      | User is busy.                            | 用户正忙                |
-| 20001      | User not gotten                          | 未能获取到自己的索引          |
-| 20002      | User group not gotten                    | 查询用户分组失败            |
+| 返回码     | 错误码描述                                 | 说明                                   |
+| :--------- | ------------------------------------------ | -------------------------------------- |
+| 10000      | Operating is in progress                   | 应急系统内部出错，请联系网管！         |
+| 10001      | Unkown error                               | 通过索引查不到对应的对象               |
+| 10002      | Memory allocation error                    | 用户已经在线                           |
+| 10003      | Unkown frame info                          | Unkown frame info                      |
+| 10004      | Audio play failed                          | 用户不在线                             |
+| 10005      | Audio decode failed                        | 用户没有权限访问                       |
+| 10006      | Already exists                             | 已经存在                               |
+| 10007      | Request was rejected                       | 请求被拒绝                             |
+| 10008      | Device not support                         | 终端类型不支持                         |
+| 10009      | User not exists                            | 用户不存在                             |
+| 10010      | No permission                              | 操作没权限                             |
+| 10011      | User is busy.                              | 用户正忙                               |
+| 10012      | Command timeout                            | 命令超时                               |
+| 10013      | Param error                                | 参数错误                               |
+| 10014      | Opteration not support                     | 操作不支持                             |
+| 10015      | Enterprise not exists                      | 企业不存在                             |
+| 10016      | Enterprise is banned                       | 企业被禁用                             |
+| 10017      | Online user full                           | 在线用户已满                           |
+| 10018      | User forbidden                             | 用户被禁用                             |
+| 20001      | User not gotten                            | 未能获取到自己的索引                   |
+| 20002      | User group not gotten                      | 查询用户分组失败                       |
 | 20003      | Start meeting failed.maybe already started | 开启集群对讲失败，可能已经在集群对讲了 |
-| 20004      | Connection closed                        | 与服务器连接已断开           |
-| 20005      | Team talk connection closed              | 集群通道意外断开            |
-| -30200     | User is not valid                        | 用户不合法               |
-| -30104     | Redirect error                           | 平台返回的重定向失败          |
-| -30108     | TCP receive error                        | TCP接收错误             |
-| -30109     | TCP send error                           | TCP发送出错             |
-| -30110     | Receive data timeout                     | 接收数据超时              |
-| -30201     | Unreachable                              | 平台地址不可达             |
-| -30202     | Unreachable                              | 平台地址不可达             |
-| -30203     | Unreachable                              | 平台地址不可达             |
-| -30204     | Unreachable                              | 平台地址不可达             |
-| -30251     | Password error                           | 平台返回密码错误            |
-| -30252     | PUID is not exists                       | 平台返回PUID不存在         |
-| -30253     | PUID is disabled                         | 平台返回PUID被禁用         |
-| -30254     | Post body is error                       | 平台返回POST报文格式出错      |
-| -30255     | The number of pu is full                 | 平台返回PU接入数已满         |
-| -30256     | PUID is invalid                          | 平台返回非法的厂商ID         |
-| -30257     | PUID is in use                           | 平台返回PUID已被使用        |
-| -30258     | The device ID is already online          | 平台返回DevID已在线        |
-| -30259     | EPID's password is error                 | 平台返回厂商密码错误          |
-| -104       | Redirect error                           | 平台返回的重定向失败          |
-| -108       | TCP receive error                        | TCP接收错误             |
-| -109       | TCP send error                           | TCP发送出错             |
-| -110       | Receive data timeout                     | 接收数据超时              |
-| -201~ -204 | Unreachable                              | 平台地址不可达             |
-| -251       | Password error                           | 平台返回密码错误            |
-| -252       | PUID is not exists                       | 平台返回PUID不存在         |
-| -253       | PUID is disabled                         | 平台返回PUID被禁用         |
-| -254       | Post body is error                       | 平台返回POST报文格式出错      |
-| -255       | The number of pu is full                 | 平台返回PU接入数已满         |
-| -256       | PUID is invalid                          | 平台返回非法的厂商ID         |
-| -257       | PUID is in use                           | 平台返回PUID已被使用        |
-| -258       | The device ID is already online          | 平台返回DevID已在线        |
-| -259       | EPID's password is error                 | 平台返回厂商密码错误          |
+| 20004      | Connection closed                          | 与服务器连接已断开                     |
+| 20005      | Team talk connection closed                | 集群通道意外断开                       |
+| -30200     | User is not valid                          | 用户不合法                             |
+| -30104     | Redirect error                             | 平台返回的重定向失败                   |
+| -30108     | TCP receive error                          | TCP接收错误                            |
+| -30109     | TCP send error                             | TCP发送出错                            |
+| -30110     | Receive data timeout                       | 接收数据超时                           |
+| -30201     | Unreachable                                | 平台地址不可达                         |
+| -30202     | Unreachable                                | 平台地址不可达                         |
+| -30203     | Unreachable                                | 平台地址不可达                         |
+| -30204     | Unreachable                                | 平台地址不可达                         |
+| -30251     | Password error                             | 平台返回密码错误                       |
+| -30252     | PUID is not exists                         | 平台返回PUID不存在                     |
+| -30253     | PUID is disabled                           | 平台返回PUID被禁用                     |
+| -30254     | Post body is error                         | 平台返回POST报文格式出错               |
+| -30255     | The number of pu is full                   | 平台返回PU接入数已满                   |
+| -30256     | PUID is invalid                            | 平台返回非法的厂商ID                   |
+| -30257     | PUID is in use                             | 平台返回PUID已被使用                   |
+| -30258     | The device ID is already online            | 平台返回DevID已在线                    |
+| -30259     | EPID's password is error                   | 平台返回厂商密码错误                   |
+| -104       | Redirect error                             | 平台返回的重定向失败                   |
+| -108       | TCP receive error                          | TCP接收错误                            |
+| -109       | TCP send error                             | TCP发送出错                            |
+| -110       | Receive data timeout                       | 接收数据超时                           |
+| -201~ -204 | Unreachable                                | 平台地址不可达                         |
+| -251       | Password error                             | 平台返回密码错误                       |
+| -252       | PUID is not exists                         | 平台返回PUID不存在                     |
+| -253       | PUID is disabled                           | 平台返回PUID被禁用                     |
+| -254       | Post body is error                         | 平台返回POST报文格式出错               |
+| -255       | The number of pu is full                   | 平台返回PU接入数已满                   |
+| -256       | PUID is invalid                            | 平台返回非法的厂商ID                   |
+| -257       | PUID is in use                             | 平台返回PUID已被使用                   |
+| -258       | The device ID is already online            | 平台返回DevID已在线                    |
+| -259       | EPID's password is error                   | 平台返回厂商密码错误                   |
 
