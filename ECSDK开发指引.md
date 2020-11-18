@@ -1554,6 +1554,7 @@ stopService(new Intent(this, BackgroundCameraService.class));
 | 20003      | Start meeting failed.maybe already started | 开启集群对讲失败，可能已经在集群对讲了 |
 | 20004      | Connection closed                          | 与服务器连接已断开                     |
 | 20005      | Team talk connection closed                | 集群通道意外断开                       |
+| -30013     | Port is in use                             | 端口被占用.该错误一般是因为运行了多个 SDK 实例导致.比如 DEMO 和用户自己运行的 APP 都在跑这种情况|
 | -30200     | User is not valid                          | 用户不合法                             |
 | -30104     | Redirect error                             | 平台返回的重定向失败                   |
 | -30108     | TCP receive error                          | TCP接收错误                            |
