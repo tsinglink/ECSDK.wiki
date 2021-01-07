@@ -1428,6 +1428,19 @@ binder.registerVideoProcessor(mp4Recorder);
   mp4Recorder = null;  //注意使录像文件对象为空
 ```
 
+##### 查询录像回放
+
+客户端可以查询设备上的录像，并可以进行下载回放，客户端播放时可以进行快进、慢放和拖拽进度。
+
+通过 `void setRecordStoragePath(String path)` 来设置查询的录像文件夹，可以在sdk初始化之后便设置录像存放的文件夹
+
+```java
+  //设置录像文件夹目录为 "/sdcard/Pictures/ec_sdk_demo"
+  File folder = new File(Environment.getExternalStoragePublicDirectory(DIRECTORY_PICTURES).getPath() + "/ec_sdk_demo");
+  folder.mkdirs();
+  sdk.setRecordStoragePath(folder.getPath());
+```
+
 #### 功能4:  叠加GPS
 
 通过post AddVideoOverlay.LatLng对象来叠加GPS信息:
