@@ -1419,6 +1419,12 @@ mp4Recorder = new MP4Recorder(MainActivity21.bus, MainActivity21.sdk, recordPath
 //注册录像处理器
 binder.registerVideoProcessor(mp4Recorder);
 ```
+##### 自定义编码器设置
+
+录像(或者上传)过程中可以自定义编码器实例的初始化,以实现更灵活的控制, 比如控制关键帧间隔,码率等.应用层实现`MediaCodecFactory`接口,通过 `ECSdk.setMediaCodecFactory`设置给 `ECSdk` 对象,则可实现上述功能.可参考 `demo` 中`MyMediaCodecFactory`类的实现.`setMediaCodecFactory` 如果传入 `null` 参数,表示使用 `SDK` 默认的编码器, 这样底层会创建一个默认的编码器实例.
+
+自定义编码器的功能,请参考 `demo` 里面的录像相关功能
+
 ##### 终止录像
 
 通过反注册MP4Recorder对象来终止录像
