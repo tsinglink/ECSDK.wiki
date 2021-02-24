@@ -528,6 +528,8 @@ public static class Talk_Info {
 
 可以启动一个`PlayFragment`播放视频.`PlayFragment`专门处理视频播放业务,包括视频请求,播放,关闭等等逻辑.每个 Fragment 播放一个视频源,如果要播放多路视频,那创建多路 PlayFragment 即可.
 
+注意,当A 用户播放 B 用户视频时,B 用户需要启动摄像头(Demo 中是打开 CameraActivity.), 否则 A 用户无法看到 B 的视频.
+
 此`Fragment`支持一系列视频播放场景.通过不同的构造函数来实现不同场景.主要有:
 
 - 播放用户的视频
@@ -885,9 +887,9 @@ SDK保证了同一时刻只能存在一个推送会话，即一个会话终止�
 
   APP 可以灵活选择是否启动上传. 参考[启动](#启动)章节
 
-#### 主动推送 
+#### 推送视频到服务器 
 
-   APP可以向服务器请求上传，这属于主动推送
+   APP可以向服务器请求推送(上传)视频，视频会被存储到服务器端.
 
   ```java
   // 第一个参数表示通道号.
@@ -933,12 +935,11 @@ SDK保证了同一时刻只能存在一个推送会话，即一个会话终止�
         bindService(camera, conn, 0);
 ```
 ### 视频参数
-#### 摄像头采集参数
-在摄像头预览时,可以获取到摄像头的**Parameters**对象, 进而指定一系列摄像头参数, 比如视频分辨率,摄像头的定焦模式等等. 这些参数将会应用到上传的视频的参数中.
-```java
-	// 通过params设置一些摄像头的内置参数
-	params.setPreviewSize(640, 480);    // 设置分辨率
-```
+
+#### 推送分辨率
+
+推送分辨率取决于摄像头的采集的视频的分辨率.见`摄像头采集参数`说明.
+
 #### 编码参数
 除去摄像头采集参数外,视频上传还支持一些编码参数的设置. 比如编码算法,上传的帧率,码率等等参数.这些参数可以通过**SharedPreference**来设置给 PC 端.目前支持的参数参考如下表格:
 
@@ -948,6 +949,20 @@ SDK保证了同一时刻只能存在一个推送会话，即一个会话终止�
 | {idx}_preferred_video_codec_mime | String | "video/avc"表示 H264编码<br />"video/hevc"表示 H265编码      | idx表示通道号,一般为 0. 表示第一个摄像头<br />设置后,下次推送视频时生效. |
 | {idx}_F_IV_FrameRate             | String | 比如:"25"表示 25 帧.                                         | 设置后,下次推送视频时生效<br />实际编码帧率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置 |
 | {idx}_F_IV_BitRate               | String | 比如:"512"表示 512kbps.                                      | 设置后,下次推送视频时生效<br />实际编码码率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置. |
+
+#### 动态调整码率
+
+除上面所提到的`{idx}_F_IV_BitRate`参数外, 码率也支持动态调整. 通过`Bus` 发送 `BitrateConfig` 消息即可调整码率.
+
+```java
+public class BitrateConfig {
+    public final int idx;				// 表示要调整的是哪一路视频,即通道号
+    public final boolean upload;	// true 表示调整码率是上传的码率(false 为录像码率)
+    public final int kbps;		// 码率的值,单位 kbps
+}
+```
+
+注意, `ST_0_AVTransMode`模式为 3 时,SDK 层也会自动调整上传码率,这种情况下,不建议使用 Bus 动态调整码率.否则,以哪个为准呢?
 
 ### 暂停
 
@@ -1360,6 +1375,15 @@ camera.putExtra(VideoParam.KEY_BOOLEAN_AUTO_STREAM, true);
 camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 1);
 startService(camera);
 ```
+#### 摄像头采集参数
+
+在摄像头预览时,可以获取到摄像头的**Parameters**对象, 进而指定一系列摄像头参数, 比如视频分辨率,摄像头的定焦模式等等. 这些参数将会应用到上传的视频的参数中.
+
+```java
+	// 通过params设置一些摄像头的内置参数
+	params.setPreviewSize(640, 480);    // 设置分辨率
+```
+
 ### 2.  打开预览窗口
 
 ```Java
@@ -1392,6 +1416,21 @@ public void showOnTexture(SurfaceTexture texture, CameraThread.OnChangeParamList
    ```
  摄像头的预览使用了TextureView，关于TextureView的使用可参考本例或其他有关资料。
 
+#### 动态更改摄像头分辨率
+
+SDK 支持再启动预览后, 动态更改分辨率.通过`reConfigPreview`接口,可以在回调里面得到`Camera.Parameters`对象,更改其配置即可.
+
+```java
+binder.reConfigPreview(0, new CameraThread.OnChangeParamListener() {
+                @Override
+                public void onPreChangeCameraParam(CameraThread thread, Camera.Parameters params) {    // 该回调执行在子线程.
+                  // 这里设置新的分辨率.
+                }
+}
+```
+
+`reConfigPreview`本质上是一个重启预览的操作.`onPreChangeCameraParam`的回调参数跟`showOnTexture`里面的回调参数没有不同
+
 ### 3. 摄像头的使用功能
 
 #### 功能1:  切换
@@ -1423,7 +1462,7 @@ binder.registerVideoProcessor(mp4Recorder);
 
 录像(或者上传)过程中可以自定义编码器实例的初始化,以实现更灵活的控制, 比如控制关键帧间隔,码率等.应用层实现`MediaCodecFactory`接口,通过 `ECSdk.setMediaCodecFactory`设置给 `ECSdk` 对象,则可实现上述功能.可参考 `demo` 中`MyMediaCodecFactory`类的实现.`setMediaCodecFactory` 如果传入 `null` 参数,表示使用 `SDK` 默认的编码器, 这样底层会创建一个默认的编码器实例.
 
-自定义编码器的功能,请参考 `demo` 里面的录像相关功能
+自定义编码器的功能,请参考 `demo` 里面的录像相关功能,以及``MyMediaCodecFactory``的实现.
 
 ##### 终止录像
 
@@ -1459,6 +1498,25 @@ binder.registerVideoProcessor(mp4Recorder);
 ```java
 PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putBoolean(TEXT_OVERLAY_ENABLE, isChecked).apply(); //关键代码
 ```
+#### 更多摄像头的操作
+
+通过`getCameraInstance`方法,可以在回调里面得到`Camera`,`Camera.Parameters`对象,更改其配置即可.比如打开/关闭闪光灯:
+
+```java
+            // 通过该接口获取摄像头/摄像头参数示例.然后再开启/关闭闪光灯.
+            // 注意,第一个参数表示第几个通道? 通道 0 对应主摄像头,一般只有主摄像头才支持操作闪光灯.
+            // 当摄像头未启动时调用该接口,会抛出异常.做好捕获.
+            binder.getCameraInstance(0, new CameraThread.OnGetCameraInstanceListener() {    // 该回调执行在子线程.
+                @Override
+                public void onGetCameraInstance(CameraThread thread, Camera camera, Camera.Parameters params) {
+                    if (camera == null || params == null)return;    // 非空判断也是有必要的.比如可能摄像头初始化过程中还未完成,可能会空
+                    String mode = params.getFlashMode();
+                    params.setFlashMode(Camera.Parameters.FLASH_MODE_OFF.equals(mode) ? Camera.Parameters.FLASH_MODE_TORCH : Camera.Parameters.FLASH_MODE_OFF);
+                    camera.setParameters(params);
+                }
+            });
+```
+
 ### 4.  退出
 
 即停止摄像头服务
