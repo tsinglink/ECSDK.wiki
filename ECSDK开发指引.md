@@ -1139,6 +1139,19 @@ public int getProgress()
   uploader.stop();
 ```
 
+##  日志上传
+日志上传可以将ECSDK的运行日志上传到服务器，可以根据日志更方便地分析问题，上传日志需要程序主动调用。
+调用接口：
+
+```
+ /**
+  * @param context Context
+  * @param deviceid 上传的设备唯一ID，用来区分是哪个设备
+  */
+XLogUploader.uploadTodayLog(context, deviceid)
+```
+注意：该方法是阻塞接口，不要在主线程使用
+
 ## 短消息
 
 相关短消息界面在IMActivity类中，该界面有两项功能消息展示和发送消息。在这两项功能里，都涉及到两种不同的消息，一种是用户消息，即一对一的对话消息；另一种是群组消息，即多人聊天的消息。
