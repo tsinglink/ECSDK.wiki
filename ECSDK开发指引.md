@@ -60,6 +60,45 @@ try {
 }
 ```
 
+## SDK日志输出
+
+Timber是一个轻量级的第三方库，能够帮助开发者更好的了解程序运行的状态。若程序有一个好的日志信息，当程序出现错误时，开发者可以通过调取日志信息来定位问题。Timeber的使用主要通过添加`Tree`实例，添加`Tree`实例可以通过方法`Timber.plant`完成。实例化`Tree`需要尽量早，推荐在项目`Application`的`onCreate()`方法中完成。
+EC SDK 内部使用Timber作为日志输出，但是开发者需要注册（plant）后才可以启用。
+
+### 注册
+调用`Timber.plant`方法进行注册。注意，该方法全局仅能调用一次，否则日志会重复输出。通常，放在`Application`的`onCreate`方法中:
+
+```java
+@Override
+    public void onCreate() {
+        super.onCreate();
+        ...
+        Timber.plant(new XLogTree(this, BuildConfig.DEBUG));
+    }
+```
+`XLogTree` 可以将日志存下来。默认存在程序私有目录里面，即`/sdcard/Android/data/[程序包名]/files/xlog`，按照日期命名，且循环覆盖，日志保留10天。XLogTree日志默认加密。
+### 获取日志
+若有SDK使用问题，请将日志导出发回。
+可使用adb导出日志。
+```
+adb pull /sdcard/Android/data/[程序包名]/files/xlog
+```
+### 上传日志
+SDK也提供一个接口用来便捷上传日志，该接口将当天的日志上传到我司一个公网服务器，调用方法如下：
+```java
+        AsyncTask.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    // 如遇到问题，上传当天的日志到服务器，然后通知sdk开发人员排查问题。
+                    uploadTodayLog(getApplicationContext());
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+```
+
 ## 登录与注销
 
 ### 初始化
@@ -86,6 +125,25 @@ public synchronized static ECSdk init21(Context context, Bus bus, String address
     ...
 }
 ```
+也支持直接登录ICVS服务器使用(ICVS模式)，可通过调用initICVS函数，ICVS模式模式下，相当于是手机端作为一个监控设备使用，比如IPC。仅支持基本的音视频上传、录像、GSP上传等功能。对于用户，群组，群组对讲等功能不支持。
+
+```java
+/**
+  * 2.1版本获取SDK实例。全局应该只有一个该实例。<p>该接口需要在主线程调用
+  *
+  * @param context    app context
+  * @param bus        event bus实例，可通过EventBus接收一些服务器发送的事件，SDK内部的状态等。
+  * @param address    服务器地址
+  * @param port       服务器端口
+  * @param version    版本号码   一般填APP自己的版本号。此版本号可在应急平台上查看
+  * @param fixAddress 是否透过网闸登录服务器
+  * @return sdk实例
+    */
+public synchronized static ECSdk initICVS(Context context, Bus bus, String address, int port, String version, boolean fixAddress, int channelCount)
+```
+
+
+
 ### 登录
 调用`sdk.register()`进行登录。
 ```java
@@ -235,6 +293,168 @@ public EC.User_Info[] queryDepartmentUsers(final String department) throws ECRes
     ...
 }
 ```
+
+## 视频推送
+
+视频推送指的是推送端(即运行本SDK的设备)的实时视音频流通过服务器,推送给客户端(播放端)的过程.媒体推送的应用场景包括**视频监控**(使用监控客户端播放设备的视频),**视频对讲**里面视频播放部分和**视频会议**里面视频播放部分.
+视频推送遵循这样一个过程：
+
+>  发起 --> 启动 --> 终止
+
+SDK保证了同一时刻只能存在一个推送会话，即一个会话终止后，才会有下一个会话发起。
+
+### 发起
+
+  当播放端请求时，APP会收到StartVideoReq事件。
+
+  ```java
+@Subscribe
+public void onVideoReq(ECSdk.StartVideoReq req) {        //收到视频推送请求。
+  // ...
+}
+  ```
+
+  APP 可以灵活选择是否启动上传. 参考[启动](#启动)章节
+
+### 启动
+
+收到推送请求时，打开摄像头画面，实现`Camera.PreviewCallback`接口的`onPreviewFrame`回调，调用SDK的`pumpYuvVideoEX(int idx, byte[] data, int width, int height, int format, long timestampMillis)`方法，设备即可推送音视频流到服务器。
+可参考 `CameraActivity2`相关代码:
+
+```java
+Camera.PreviewCallback callback = new Camera.PreviewCallback() {
+        @Override
+        public void onPreviewFrame(byte[] data, Camera camera) {
+            if (data == null) return;
+            try {
+                if (i420_buffer.length != data.length){
+                    i420_buffer = new byte[data.length];
+                }
+                // 转换YUV帧.如果必要的话,旋转90或者270°.
+                YuvLib.ConvertToI420(data,i420_buffer,width,height,0,0,width,height,cameraDisplayOrientation,2);
+
+                // 如果旋转了,宽高颠倒.
+                int w = width;
+                int h = height;
+                if (cameraDisplayOrientation % 180 != 0){
+                    // 可能旋转90,270度了,那宽高需要调换过来.
+                    w = height;
+                    h = width;
+                }
+                ...
+                if (sdk != null) {  // 向sdk写入视频帧。如果客户端正在预览本设备视频，那就能看到了。
+                    sdk.pumpYuvVideoEX(0, i420_buffer, w, h, 0, SystemClock.uptimeMillis());
+                }
+                ...
+            }finally {
+                camera.addCallbackBuffer(data);
+            }
+        }
+    };
+```
+
+ SDK也支持直接塞入H.264编码格式的视频数据. 
+
+```java
+    /**
+     * 塞入H264数据
+     * @param buffer        数据帧buffer
+     * @param offset        有效数据起始位
+     * @param length        帧长度
+     * @param keyFrame      是否为关键帧
+     * @param width         视频宽
+     * @param height        视频高
+     * @param timestampMillis   时间戳(毫秒)
+     * @throws InterruptedException
+     */
+    public void pumpH264VideoEX(byte[] buffer, int offset, int length, boolean keyFrame, int width, int height, long timestampMillis)
+```
+
+注意：**在媒体源停止的时候,需要调用对应的pumpXXXEnd接口来告知SDK层释放相关资源.**
+
+下面是一个推送媒体源的典型用例:
+
+```java
+try {
+	do {
+        // 推送外部视频源              
+		sdk.pumpH264VideoEX(f.buffer, f.offset, f.length, f.keyFrame, 480, 640, f.timeStamp);
+		//推送外部音频源
+        sdk.pumpPCMAudioEX(f.buffer, f.offset, f.length, f.timeStamp);
+      ...
+    } while (!quiting);
+}catch (Exception ex){
+  ex.printStackTrace();
+} finally {
+  	// 推送结束.
+    sdk.pumpAudioEnd();
+    sdk.pumpVideoEnd();
+    ...
+}
+```
+
+### 终止
+
+在没有任何客户端观看，或者在主动模式下取消推送，或者网络等原因导致推送异常等情况下，推送会自动终止。SDK层会释放相关资源；
+
+用户也可以主动停止推送，调用后即可终止推送。
+
+```java
+private void closeCamera(){
+    h.post(new Runnable() {
+        @Override
+        public void run() {
+            if(camera != null) {
+                camera.stopPreview();
+                camera.release();
+            }
+            ...
+            sdk.pumpVideoEnd();
+            ...
+        }
+    });
+}
+```
+
+在推送终止后,会收到VideoStreamError的事件.
+
+```java
+@Subscribe
+public void onVideoStreamDone(VideoStreamError error) {
+    binding.logInfo.append("视频停止上传");
+}
+```
+
+### 视频参数
+
+#### 采集参数
+
+采集参数即为摄像头的启动参数，比如分辨率，3A控制等等，调用者根据业务需求自行调节即可。
+
+#### 编码参数
+
+除去摄像头采集参数外,视频上传还支持一些编码参数的设置. 比如编码算法,上传的帧率,码率等等参数.这些参数可以通过**SharedPreference**来设置给 PC 端.目前支持的参数参考如下表格:
+
+| KEY                              | 类型   | VALUE                                                        | 说明                                                         |
+| -------------------------------- | ------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| ST_0_AVTransMode                 | int    | 1 表示有线传输;<br />2 表示无限传输;<br />3 表示自适应无线传输 | 默认为 3,设置后下次登录后生效.<br />如果设置为 3,表示 SDK 会根据当前的网络情况自动调节码率.<br />不再以**{idx}_F_IV_BitRate**为准. 但是调节的最大码率不超过**{idx}_F_IV_BitRate** |
+| {idx}_preferred_video_codec_mime | String | "video/avc"表示 H264编码<br />"video/hevc"表示 H265编码      | idx表示通道号,一般为 0. 表示第一个摄像头<br />设置后,下次推送视频时生效. |
+| {idx}_F_IV_FrameRate             | String | 比如:"25"表示 25 帧.                                         | 设置后,下次推送视频时生效<br />实际编码帧率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置 |
+| {idx}_F_IV_BitRate               | String | 比如:"512"表示 512kbps.                                      | 设置后,下次推送视频时生效<br />实际编码码率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置. |
+
+#### 动态调整码率
+
+除上面所提到的`{idx}_F_IV_BitRate`参数外, 码率也支持动态调整. 通过`Bus` 发送 `BitrateConfig` 消息即可调整码率.
+
+```java
+public class BitrateConfig {
+    public final int idx;				// 表示要调整的是哪一路视频,即通道号
+    public final boolean upload;	// true 表示调整码率是上传的码率(false 为录像码率)
+    public final int kbps;		// 码率的值,单位 kbps
+}
+```
+
+注意, `ST_0_AVTransMode`模式为 3 时,SDK 层也会自动调整上传码率,这种情况下,不建议使用 Bus 动态调整码率.否则,以哪个为准呢?
 
 ## 对讲
 
@@ -434,7 +654,7 @@ if (!TextUtils.isEmpty(mDialogID)) {
     // 对方已经接听,打开播放视频界面,播放对方的视频。
     // 注意UI操作放到主线程进行。
     // ...
-    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
+    fragment = PlayFragment.newVideoTalkInstance(CameraActivity2.this, mDialogID);
     getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
     // ...
 } else {
@@ -448,26 +668,26 @@ if (!TextUtils.isEmpty(mDialogID)) {
 
 视频对讲的被叫,同(语音)对讲的被叫处理逻辑一样,被动接收到视频对讲申请时,也会收到`TalkRequest`,根据其`videoCall`字段来判断是对讲还是视频对讲.
 如果是视频对讲,接听时,需要打开自己的摄像头,同时请求对方的视频.
-demo 里面通过启动 `CameraActivity` 来实现上述功能. 处理逻辑如下:
+demo 里面通过启动 `CameraActivity2` 来实现上述功能. 处理逻辑如下:
 
 ```java
 @Subscribe
 public void onReceivedTalkInvite(final TalkRequest call) {
     // ...一些提示 
     if (call.videoCall){    // 视频通话，要打开视频通话界面处理。因为要播放对方的视频。。
-        // 这里视频对讲的逻辑完全交给 CameraActivity 来处理. 这里启动 CameraActivity,传入相关参数即可.
-        Intent intent = new Intent(getContext(), CameraActivity.class);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_ID, call.dialog_index);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_IP, call.IP);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_PORT, call.Port);
-        intent.putExtra(CameraActivity.VIDEO_TALK_DIALOG_TOKEN, call.Token1);
+        // 这里视频对讲的逻辑完全交给 CameraActivity2 来处理. 这里启动 CameraActivity2,传入相关参数即可.
+        Intent intent = new Intent(getContext(), CameraActivity2.class);
+        intent.putExtra(CameraActivity2.VIDEO_TALK_DIALOG_ID, call.dialog_index);
+        intent.putExtra(CameraActivity2.VIDEO_TALK_DIALOG_IP, call.IP);
+        intent.putExtra(CameraActivity2.VIDEO_TALK_DIALOG_PORT, call.Port);
+        intent.putExtra(CameraActivity2.VIDEO_TALK_DIALOG_TOKEN, call.Token1);
         startActivity(intent);
     }else{  // 普通语音通话，在这里就可以处理。
     }
 }
 ```
 
-在 CameraActivity 里面,用户做出接听和拒绝的判断, 逻辑如下:
+在 CameraActivity2 里面,用户做出接听和拒绝的判断, 逻辑如下:
 
 ```java
 new AlertDialog.Builder(this).setMessage("收到了用户的视频通话").setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
@@ -493,7 +713,7 @@ new AlertDialog.Builder(this).setMessage("收到了用户的视频通话").setPo
 ```java
 PlayFragment fragment = (PlayFragment) getSupportFragmentManager().findFragmentById(R.id.video_player_holder);
 if (fragment == null) {
-    fragment = PlayFragment.newVideoTalkInstance(CameraActivity.this, mDialogID);
+    fragment = PlayFragment.newVideoTalkInstance(CameraActivity2.this, mDialogID);
     getSupportFragmentManager().beginTransaction().add(R.id.video_player_holder, fragment).commit();
 }
 ```
@@ -528,7 +748,7 @@ public static class Talk_Info {
 
 可以启动一个`PlayFragment`播放视频.`PlayFragment`专门处理视频播放业务,包括视频请求,播放,关闭等等逻辑.每个 Fragment 播放一个视频源,如果要播放多路视频,那创建多路 PlayFragment 即可.
 
-注意,当A 用户播放 B 用户视频时,B 用户需要启动摄像头(Demo 中是打开 CameraActivity.), 否则 A 用户无法看到 B 的视频.
+注意,当A 用户播放 B 用户视频时,B 用户需要启动摄像头(Demo 中是打开 CameraActivity2.), 否则 A 用户无法看到 B 的视频.
 
 此`Fragment`支持一系列视频播放场景.通过不同的构造函数来实现不同场景.主要有:
 
@@ -860,213 +1080,6 @@ public void enableOutputAudio(boolean enable)	// 设置输出是否使能
 
 注: 这里说的输入输出使能控制,应用的对象仅限于对讲和集群,而对于视频上传过程中附带的音频(视频的伴音)则不起作用.对于伴音的音频使能与否,可参考[播放视频](#播放视频)里面的**enableAudio**字段
 
-## 视频推送过程
-
-视频推送过程指的是推送端(即运行本SDK的设备)的实时视音频流通过服务器,推送给客户端(播放端)的过程.媒体推送的应用场景包括**视频监控**(使用监控客户端播放设备的视频),**视频对讲**里面视频播放部分和**视频会议**里面视频播放部分.
-视频推送遵循这样一个过程：
-
->  发起 --> 启动或暂停 --> 终止
-
-SDK保证了同一时刻只能存在一个推送会话，即一个会话终止后，才会有下一个会话发起。
-
-### 发起
-
-有两种模式发起一个推送会话，被动推送模式和主动推送模式。一般情况下的应用都是被动推送模式.
-#### 被动推送 
-
-  在APP作为一个推送设备上线后，播放器可以向该设备发起播放视频请求。设备会收到这个请求，然后启动摄像头发起推送。这就属于被动推送。
-
-  当播放端请求时，APP会收到StartVideoReq事件。
-
-  ```java
-  @Subscribe
-  public void onVideoReq(ECSdk.StartVideoReq req) {        //收到视频推送请求。
-    // ...
-  }
-  ```
-
-  APP 可以灵活选择是否启动上传. 参考[启动](#启动)章节
-
-#### 推送视频到服务器 
-
-   APP可以向服务器请求推送(上传)视频，视频会被存储到服务器端.
-
-  ```java
-  // 第一个参数表示通道号.
-  // 第二个参数表示上传原因.目前仅在服务器端做一个日志记录功能
-  // 上传成功后,服务器会在未来某个时机发起申请视频的请求.终端断开服务器再重连上时,服务器也会再继续申请.除非手动取消上传为止.
-  // 用户信息里面里面有个上传状态,可根据该状态来判断某个用户是否正在上传视频.
-  final int r = sdk.uploadVideo(0, "主动上传");
-  ```
-值得注意的是，请求推送成功后，并不能马上就开始推送。仍然需要等待服务器的上传命令。服务器会在很短的将来向APP再发送上传命令，这时候，APP也会收到`StartVideoReq`。（就像是被动推送模式一样）
-
-  在推送请求成功后，客户端可调用取消推送来结束推送状态：
-
-  ```java
-  inal int r = sdk.cancelUploadVideo(0);
-  ```
-
-### 启动
-
-收到推送请求时,启动摄像头服务`BackgroundCameraService`,并且打开摄像头画面,设备即可推送音视频流到服务器.
-可参考 `CameraActivity`相关代码:
-
-```java
-        // 启动摄像头服务；
-        Intent camera = new Intent(this, BackgroundCameraService.class);
-        camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 0);
-        startService(camera);
-        conn = new ServiceConnection() {
-            @Override
-            public void onServiceConnected(ComponentName name, IBinder service) {
-                binder = (BackgroundCameraService.CameraBinder) service;
-                showCameraOnThisActivity(); // 显示摄像头
-            }
-
-            @Override
-            public void onServiceDisconnected(ComponentName name) {
-                if (!isFinishing()) {
-                    // 摄像头服务绑定失败,可能摄像头出错了?
-                    Toast.makeText(CameraActivity.this, "摄像头错误", Toast.LENGTH_SHORT).show();
-                    finish();
-                }
-            }
-        };
-        bindService(camera, conn, 0);
-```
-### 视频参数
-
-#### 推送分辨率
-
-推送分辨率取决于摄像头的采集的视频的分辨率.见`摄像头采集参数`说明.
-
-#### 编码参数
-除去摄像头采集参数外,视频上传还支持一些编码参数的设置. 比如编码算法,上传的帧率,码率等等参数.这些参数可以通过**SharedPreference**来设置给 PC 端.目前支持的参数参考如下表格:
-
-| KEY                              | 类型   | VALUE                                                        | 说明                                                         |
-| -------------------------------- | ------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| ST_0_AVTransMode                 | int    | 1 表示有线传输;<br />2 表示无限传输;<br />3 表示自适应无线传输 | 默认为 3,设置后下次登录后生效.<br />如果设置为 3,表示 SDK 会根据当前的网络情况自动调节码率.<br />不再以**{idx}_F_IV_BitRate**为准. 但是调节的最大码率不超过**{idx}_F_IV_BitRate** |
-| {idx}_preferred_video_codec_mime | String | "video/avc"表示 H264编码<br />"video/hevc"表示 H265编码      | idx表示通道号,一般为 0. 表示第一个摄像头<br />设置后,下次推送视频时生效. |
-| {idx}_F_IV_FrameRate             | String | 比如:"25"表示 25 帧.                                         | 设置后,下次推送视频时生效<br />实际编码帧率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置 |
-| {idx}_F_IV_BitRate               | String | 比如:"512"表示 512kbps.                                      | 设置后,下次推送视频时生效<br />实际编码码率可能与设置的值无法完全一致<br />该选项也可以在 PC 端设备管理里面进行设置. |
-
-#### 动态调整码率
-
-除上面所提到的`{idx}_F_IV_BitRate`参数外, 码率也支持动态调整. 通过`Bus` 发送 `BitrateConfig` 消息即可调整码率.
-
-```java
-public class BitrateConfig {
-    public final int idx;				// 表示要调整的是哪一路视频,即通道号
-    public final boolean upload;	// true 表示调整码率是上传的码率(false 为录像码率)
-    public final int kbps;		// 码率的值,单位 kbps
-}
-```
-
-注意, `ST_0_AVTransMode`模式为 3 时,SDK 层也会自动调整上传码率,这种情况下,不建议使用 Bus 动态调整码率.否则,以哪个为准呢?
-
-### 暂停
-
-关闭摄像头预览可停止媒体推送
-比如`CameraActivity`关闭时,会暂停媒体推送:
-
-```java
-@Override
-public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
-    //关闭、释放Camera资源
-    if (binder != null) {
-        binder.cancelShowOnTexture(surface, 1);
-    }
-    return true;
-}
-```
-
-  **注意**
-  由于同一时刻只有一次推送会话，因此需要十分留意暂停状态。这个状态下，客户端看不到视频，也不会再发起新的会话；这样感觉就像进入一种假死状态。所以，如果不想推送视频了，尽量不要留在暂停状态，应该主动调用stopVideo结束会话。
-
-### 终止
-
-在没有任何客户端观看，或者在主动模式下取消推送，或者网络等原因导致推送异常等情况下，推送会自动终止。SDK层会释放相关资源；
-
-用户也可以主动停止推送，sdk里面有stopVideo的方法，调用后即可终止推送。
-
-在推送终止后,会收到VideoStreamError的事件.
-
-```java
-@Subscribe
-public void onVideoStreamDone(VideoStreamError error) {
-    binding.logInfo.append("视频停止上传");
-}
-```
-
-### 外部媒体源
-
- SDK支持由调用者自己塞入媒体数据，视频目前支持YUV(I420/YV12/NV21/NV12)和H.264，音频支持PCM（8k，单声道，16bit）
-推送发起时,可持续调用下面的接口发送媒体数据:
-
-```java
-    /**
-     * 塞入H264数据
-     * @param buffer        数据帧buffer
-     * @param offset        有效数据起始位
-     * @param length        帧长度
-     * @param keyFrame      是否为关键帧
-     * @param width         视频宽
-     * @param height        视频高
-     * @param timestampMillis   时间戳(毫秒)
-     * @throws InterruptedException
-     */
-    public void pumpH264VideoEX(byte[] buffer, int offset, int length, boolean keyFrame, int width, int height, long timestampMillis)
-```
-
-```java
-    /**
-     * 塞入YUV数据
-     *
-     * @param idx             通道索引
-     * @param data            yuv格式的数据帧
-     * @param width           yuv宽度
-     * @param height          yuv高度
-     * @param format          yuv格式.0:420,1:YV12,2:NV21,3:NV12
-     * @param timestampMillis
-     */
-    public synchronized void pumpYuvVideoEX(int idx, byte[] data, int width, int height, int format, long timestampMillis) {
-```
-
-```java
-    /**
-     * 塞入外部PCM数据
-     *
-     * @param buffer
-     * @param offset
-     * @param length
-     * @param timestampMillis 毫秒
-     */
-    public synchronized void pumpPCMAudioEX(byte[] buffer, int offset, int length, long timestampMillis) {
-```
-
-如果不调用，则推送会暂停。<p>
-在外部媒体源停止的时候,需要调用对应的pumpXXXEnd接口来告知SDK层释放相关资源.
-
-下面是一个推送外部媒体源的典型用例:
-
-```java
-try {
-	do {
-        // 推送外部视频源              
-		sdk.pumpH264VideoEX(f.buffer, f.offset, f.length, f.keyFrame, 480, 640, f.timeStamp);
-		//推送外部音频源
-        sdk.pumpPCMAudioEX(f.buffer, f.offset, f.length, f.timeStamp);
-      ...
-    } while (!quiting);
-}catch (Exception ex){
-  ex.printStackTrace();
-} finally {
-  	// 推送结束.
-    sdk.pumpAudioEnd();
-    sdk.pumpVideoEnd();
-    ...
-}
-```
 ##  文件上传
 
 文件上传是指将本地录像,抓拍产生的媒体文件上传到服务器端.
@@ -1100,8 +1113,8 @@ public int getProgress()
   String[] paths = getIntent().getStringArrayExtra("paths");
         if (paths == null) paths = new String[0];
         for (int i =0;i<paths.length;i++){
-            // 第一个参数为sdk对象，第二个为文件路径，其余为可变参数，表示上传原因。这些原因可以在调度台查询并显示。
-            FileUploader e = new FileUploader(MainActivity21.sdk, paths[i], "原因1", "原因2", "原因3");
+            // 第一个参数为sdk对象，第二个为摄像头资源索引，客户端可在对应的摄像头下查到该文件。第三个为文件路径，其余为可变参数，表示上传原因。这些原因可以在调度台查询并显示。
+            FileUploader e = new FileUploader(MainActivity21.sdk, idx, paths[i], "原因1", "原因2", "原因3");
             this.paths.add(e);
         }
 ```
@@ -1138,19 +1151,6 @@ public int getProgress()
 ```java
   uploader.stop();
 ```
-
-##  日志上传
-日志上传可以将ECSDK的运行日志上传到服务器，可以根据日志更方便地分析问题，上传日志需要程序主动调用。
-调用接口：
-
-```
- /**
-  * @param context Context
-  * @param deviceid 上传的设备唯一ID，用来区分是哪个设备
-  */
-XLogUploader.uploadTodayLog(context, deviceid)
-```
-注意：该方法是阻塞接口，不要在主线程使用
 
 ## 短消息
 
@@ -1372,170 +1372,63 @@ if (ui != null){
 }
 ```
 
+##  其它功能
 
-## 本地视频预览
+### 功能1:  录像
 
-本地视频预览功能一般步骤：
-
-### 1. 启动摄像头服务
-
-```Java
-// 1 启动摄像头服务；
-Intent camera = new Intent(this, BackgroundCameraService.class);
-// 表示是否自动推送，如果否，那并不启动推送。关于媒体推送请参考《媒体推送过程》
-camera.putExtra(VideoParam.KEY_BOOLEAN_AUTO_STREAM, true);
-// 启动的摄像头索引。0表示后置，1表示前置。
-camera.putExtra(VideoParam.KEY_INT_CAMERA_ID, 1);
-startService(camera);
-```
-#### 摄像头采集参数
-
-在摄像头预览时,可以获取到摄像头的**Parameters**对象, 进而指定一系列摄像头参数, 比如视频分辨率,摄像头的定焦模式等等. 这些参数将会应用到上传的视频的参数中.
+通过 `void setRecordStoragePath(int idx, String path)` 来设置查询的录像文件夹，在sdk初始化之后对不同的摄像头资源设置对应的录像存放文件夹。
 
 ```java
-	// 通过params设置一些摄像头的内置参数
-	params.setPreviewSize(640, 480);    // 设置分辨率
-```
-
-### 2.  打开预览窗口
-
-```Java
-// 2 开启摄像头预览
-Intent intent = new Intent(this, CameraActivity.class);
-startActivity(intent);
-```
-  有关摄像头使用的界面在CameraActivity中，摄像头的一些操作都封装在BackgroundCameraService中，服务中定义了CameraBinder类中，你可以直接通过调用该类中一些方法来实现相应操作：
-```java
-/**
-         * 在texture上面显示摄像头预览画面
-         * @param texture   Texture对象
-         * @param listener  提供摄像头参数更改的回调,在回调里面可以动态更改摄像头相关参数,比如预览的宽、高
-         */
-public void showOnTexture(SurfaceTexture texture, CameraThread.OnChangeParamListener listener)
-```
-示例代码:
-
-   ```java
-      binder.showOnTexture(tv.getSurfaceTexture(), new CameraThread.OnChangeParamListener() {      // 在这里可以自定义摄像头参数。比如预览的宽、高
-          @Override
-          public void onPreChangeCameraParam(CameraThread thread, Camera.Parameters params) {
-       //Camera.Parameters params 系统的摄像头API的参数
-              // 通过VideoParam设置一些SDK需要的参数。
-              thread.getVideoParam().putParam(VideoParam.KEY_INT_SCREEN_ROTATION, getWindowManager().getDefaultDisplay().getRotation());
-              // 通过params设置一些摄像头的内置参数
-              params.setPreviewSize(640, 480);
-          }
-      });
-   ```
- 摄像头的预览使用了TextureView，关于TextureView的使用可参考本例或其他有关资料。
-
-#### 动态更改摄像头分辨率
-
-SDK 支持再启动预览后, 动态更改分辨率.通过`reConfigPreview`接口,可以在回调里面得到`Camera.Parameters`对象,更改其配置即可.
-
-```java
-binder.reConfigPreview(0, new CameraThread.OnChangeParamListener() {
-                @Override
-                public void onPreChangeCameraParam(CameraThread thread, Camera.Parameters params) {    // 该回调执行在子线程.
-                  // 这里设置新的分辨率.
-                }
+  //根据摄像头数量设置录像文件夹目录为 "/sdcard/Pictures/ec_sdk_demo/${idx}"
+File folderDir = new File(Environment.getExternalStoragePublicDirectory(DIRECTORY_PICTURES).getPath() + "/ec_sdk_demo");
+for (int i = 0; i < channelCount; i++) {
+    File folder = new File(folderDir.getPath() + "/" + i);
+    folder.mkdirs();
+    sdk.setRecordStoragePath(i, folder.getPath());
 }
 ```
 
-`reConfigPreview`本质上是一个重启预览的操作.`onPreChangeCameraParam`的回调参数跟`showOnTexture`里面的回调参数没有不同
+#### 启动录像
 
-### 3. 摄像头的使用功能
-
-#### 功能1:  切换
-通过post一个ToggleCameraEvent对象即可可自由切换前后摄像头:
-
-```java
-MainActivity21.bus.post(new ToggleCameraEvent());
-```
-
-#### 功能2:  抓拍
-```java
- File folder = new File(Environment.getExternalStoragePublicDirectory(DIRECTORY_PICTURES).getPath() + "/ec_sdk_demo");
-        folder.mkdirs();
-picturePath =  folder + "/" + System.currentTimeMillis() + ".jpg";
- binder.takePicture(picturePath);//必须在摄像头打开的情况下才能抓拍
-```
-
-#### 功能3:  录像
-##### 启动录像
-
-通过注册MP4Recorder对象来启动录像
+通过注册MP4Recorder对象来启动录像，录像的存储路径recordPath应保存在对应的摄像头录像文件夹中，`sdk.getRecordStoragePath(idx)`可以获得摄像头索引为idx的录像存储目录。
 
 ```java 
+File folder = new File(sdk.getRecordStoragePath(idx));
+folder.mkdirs();
+recordPath = folder + "/" + format.format(new Date()) + ".mp4";
 mp4Recorder = new MP4Recorder(MainActivity21.bus, MainActivity21.sdk, recordPath);
-//注册录像处理器
-binder.registerVideoProcessor(mp4Recorder);
+mp4Recorder.onVideoStart(w, h);
 ```
-##### 自定义编码器设置
+#### 自定义编码器设置
 
 录像(或者上传)过程中可以自定义编码器实例的初始化,以实现更灵活的控制, 比如控制关键帧间隔,码率等.应用层实现`MediaCodecFactory`接口,通过 `ECSdk.setMediaCodecFactory`设置给 `ECSdk` 对象,则可实现上述功能.可参考 `demo` 中`MyMediaCodecFactory`类的实现.`setMediaCodecFactory` 如果传入 `null` 参数,表示使用 `SDK` 默认的编码器, 这样底层会创建一个默认的编码器实例.
 
 自定义编码器的功能,请参考 `demo` 里面的录像相关功能,以及``MyMediaCodecFactory``的实现.
 
-##### 终止录像
-
-通过反注册MP4Recorder对象来终止录像
+#### 终止录像
 
 ```java
-  binder.unRegisterVideoProcessor(mp4Recorder);  //停止录像
-  mp4Recorder = null;  //注意使录像文件对象为空
+if (mp4Recorder != null) {
+    mp4Recorder.onVideoStop();
+}
+mp4Recorder = null;
 ```
 
-##### 查询录像回放
+#### 查询录像回放
 
 客户端可以查询设备上的录像，并可以进行下载回放，客户端播放时可以进行快进、慢放和拖拽进度。
 
-通过 `void setRecordStoragePath(String path)` 来设置查询的录像文件夹，可以在sdk初始化之后便设置录像存放的文件夹
-
-```java
-  //设置录像文件夹目录为 "/sdcard/Pictures/ec_sdk_demo"
-  File folder = new File(Environment.getExternalStoragePublicDirectory(DIRECTORY_PICTURES).getPath() + "/ec_sdk_demo");
-  folder.mkdirs();
-  sdk.setRecordStoragePath(folder.getPath());
-```
-
-#### 功能4:  叠加GPS
+### 功能2:  叠加GPS
 
 通过post AddVideoOverlay.LatLng对象来叠加GPS信息:
 
 ```java
  MainActivity21.bus.post(new AddVideoOverlay.LatLng(31.2540,118.2930));//31.2540纬度，118.2930经度，只要设定经纬度，就可在摄像头图像上叠加相应的GPS信息 
 ```
-#### 功能5:  使能文字叠加
+### 功能3:  使能文字叠加
 库里功能都封装好了,通过设置全局的Preference值来启动或关闭:
 ```java
-PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putBoolean(TEXT_OVERLAY_ENABLE, isChecked).apply(); //关键代码
-```
-#### 更多摄像头的操作
-
-通过`getCameraInstance`方法,可以在回调里面得到`Camera`,`Camera.Parameters`对象,更改其配置即可.比如打开/关闭闪光灯:
-
-```java
-            // 通过该接口获取摄像头/摄像头参数示例.然后再开启/关闭闪光灯.
-            // 注意,第一个参数表示第几个通道? 通道 0 对应主摄像头,一般只有主摄像头才支持操作闪光灯.
-            // 当摄像头未启动时调用该接口,会抛出异常.做好捕获.
-            binder.getCameraInstance(0, new CameraThread.OnGetCameraInstanceListener() {    // 该回调执行在子线程.
-                @Override
-                public void onGetCameraInstance(CameraThread thread, Camera camera, Camera.Parameters params) {
-                    if (camera == null || params == null)return;    // 非空判断也是有必要的.比如可能摄像头初始化过程中还未完成,可能会空
-                    String mode = params.getFlashMode();
-                    params.setFlashMode(Camera.Parameters.FLASH_MODE_OFF.equals(mode) ? Camera.Parameters.FLASH_MODE_TORCH : Camera.Parameters.FLASH_MODE_OFF);
-                    camera.setParameters(params);
-                }
-            });
-```
-
-### 4.  退出
-
-即停止摄像头服务
-
-```java
-stopService(new Intent(this, BackgroundCameraService.class));
+PreferenceManager.getDefaultSharedPreferences(CameraActivity2.this).edit().putBoolean(TEXT_OVERLAY_ENABLE, isChecked).apply(); //关键代码
 ```
 ## 发送GPS
 
@@ -1610,7 +1503,6 @@ stopService(new Intent(this, BackgroundCameraService.class));
     ( Title:通道信息；
       URL: Icvs2://PUID/RES/Index;
       有效时长：3600秒； )
-    
 ## SDK所需权限
 - 摄像头 启动视频采集需要;
 - 写文件 录像\拍照需要;
