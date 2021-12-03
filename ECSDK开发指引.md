@@ -1503,6 +1503,94 @@ PreferenceManager.getDefaultSharedPreferences(CameraActivity2.this).edit().putBo
     ( Title:通道信息；
       URL: Icvs2://PUID/RES/Index;
       有效时长：3600秒； )
+
+## 发送自定义命令
+
+ECSdk支持客户端(包括PC，WEB，Mobile)发送自定义命令，并返回自定义响应。以此可以灵活实现应用层业务以及数据的透传。
+
+实现该透传需要客户端和设备端协同开发。
+
+### 客户端
+
+在这里，我们以q2http接口来解释下客户端的实现流程。q2http支持发送自定义命令。接口为：
+
+```
+POST    /icvs/xml?dstID={设备的PUID}&dstType=201&token={登录接口得到的token}
+
+Body:   "xml={特定xml格式的命令体}"
+```
+
+参考 https://icvs.icarebb.com/apidoc/#api-common-xml
+
+示例:
+
+```curl
+curl -d "xml=<M Type=\"ComReq\"><C Type=\"C\"  ><Res Type=\"SG\" Idx=\"0\" OptID=\"MyCustomOptID\"><Param Name=\"HSH\"></Param></Res></C></M>" "localhost:1854/icvs/xml?token=7WSJFIK8s&dstID=3fc10d4eef9d3104&dstType=201" -v
+```
+
+上面是用curl的请求示例.这个示例中:
+`PUID`为设备ID，表示向`3fc10d4eef9d3104`这个设备发送命令，`xml`为命令体，其内容为：
+
+```xml
+<M Type="ComReq">
+    <C Type="C"  >
+        <Res Type="ST" Idx="0" OptID="MyCustomOptID">
+            <Param Name="HSH"></Param>
+        </Res>
+    </C>
+</M>
+```
+
+其中`Type`，`Idx`，`OptID`，以及`Param`字段都会被设备端解析，转化为设备端的`CTRLCmd`类。
+
+### 设备端
+
+`CTRLCmd` 的关键字段定义如下:
+
+```java
+public class CTRLCmd {
+    public final String resType;    // 即为xml里面的Type.表示资源类型.比如IV,ST,IA等.
+    public final int resIdx;        // 即为xml里面的Idx,表示资源索引.从0开始,累加.
+    public final String optId;      // 即为xml里面的OptID.
+    public final String paramIn;    // 即为xml里面的Param标签,对于上面的xml,对应内容为:<Param Name="HSH"></Param>
+
+
+    public int code = 1002;         // 命令处理完成后,给客户端的响应的错误码.
+    public String paramOut = "<Param />";   // 命令处理完成后,给客户端的响应内容.该标签以及其属性可以带回到响应体里面.其形式需为一个以Param命名的XML标签字符串.形如:<Param />
+}
+```
+
+设备端如何捕获命令呢? 示例代码如下:
+
+```java
+sdk.setCTRLHandler(new CTRLHandler() {
+    @Override
+    public void onCTRLCmd(CTRLCmd cmd) {
+        // 这里会在调度线程调用. 不要阻塞该线程.
+        String name = // 从cmd.paramIn可以解析出name字段.
+        cmd.code = 0;
+        cmd.paramOut = "<Param Value=\"Good\">";
+    }
+});
+```
+
+示例中，响应体的错误码设置为0，表示响应成功。paramOut的值被赋为`<Param Value="Good">`
+这样(`客户端`)curl收到的响应应该为:
+
+```xml
+<M Type="ComRsp">
+    <C Type="C" SPError="0">
+        <Res Type="ST" Idx="0" OptID="MyCustomOptID" Error="0">
+            <Param Value="Good" />
+        </Res>
+    </C>
+</M>
+```
+
+至此，整个调用流程结束。
+
+注意：对于请求体，应该严格遵循demo里面的格式，`M`，`C`，`Res`，`Param`标签都不能缺失，并且必须是合规的`xml`格式字符串;对于响应时，`paramOut`的值应该遵循示例的格式，必须是一个`Param`标签并且合规的`xml`字符串。
+
 ## SDK所需权限
 - 摄像头 启动视频采集需要;
 - 写文件 录像\拍照需要;
