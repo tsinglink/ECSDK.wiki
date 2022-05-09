@@ -1430,6 +1430,11 @@ mp4Recorder = null;
 ```java
 PreferenceManager.getDefaultSharedPreferences(CameraActivity2.this).edit().putBoolean(TEXT_OVERLAY_ENABLE, isChecked).apply(); //关键代码
 ```
+### 功能4:  设置叠加字体大小
+库里功能都封装好了,通过设置全局的Preference值来启动或关闭，设置成功下次打开叠加时候生效:
+```java
+PreferenceManager.getDefaultSharedPreferences(CameraActivity.this).edit().putInt(TEXT_OVERLAY_ZOOM, 1).apply(); //TEXT_OVERLAY_ZOOM取值1,2,3,4为字体的大小
+```
 ## 发送GPS
 
 调用ECSdk里的void writeGPSData(double lng, double lat, double bearing, double speed, double alt)方法（参数：经度，纬度，方位，速度，高度）
